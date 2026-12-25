@@ -1,0 +1,212 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MeetMinutes Admin Panel</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#141a2e;--mut:#5c657d;--line:#e3e7f0;--acc:#2456e6;--grn:#067647;--red:#d92d20;--soft:#eef3ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}
+.layout{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
+@media(max-width:820px){.layout{grid-template-columns:1fr}.side{display:none}}
+.side{background:#101736;color:#c7cdea;padding:24px 18px}
+.logo{color:#fff;font-weight:800;font-size:20px;margin-bottom:6px}.logo span{color:#7ea2ff}
+.side small{color:#8b96bd}
+.side nav{margin-top:26px;display:flex;flex-direction:column;gap:4px}
+.side a{color:#c7cdea;text-decoration:none;padding:11px 13px;border-radius:10px;font-weight:600;font-size:14.5px;cursor:pointer}
+.side a.on,.side a:hover{background:#1d2752;color:#fff}
+main{padding:28px;max-width:1150px;width:100%}
+h1{font-size:27px;margin:0 0 4px;letter-spacing:-.02em}.sub{color:var(--mut);margin:0 0 24px}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin-bottom:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:19px}
+.stat b{font-size:29px;display:block;letter-spacing:-.02em}.stat span{color:var(--mut);font-size:13.5px}
+.stat .up{color:var(--grn);font-weight:700;font-size:13px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:20px}
+.panel h2{margin:0 0 4px;font-size:18px}.panel p{color:var(--mut);margin:0 0 16px;font-size:14.5px;line-height:1.6}
+table{width:100%;border-collapse:collapse;font-size:14.5px}
+th{text-align:left;color:var(--mut);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;padding:9px 10px;border-bottom:1px solid var(--line)}
+td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+.pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--soft);color:var(--acc);white-space:nowrap}
+.pill.done{background:#e6f7ef;color:var(--grn)}.pill.live{background:#ffe9e9;color:var(--red)}
+.pill.trial{background:#fff4e0;color:#b54708}
+.btn{background:var(--acc);color:#fff;border:0;border-radius:11px;padding:11px 19px;font-weight:700;cursor:pointer;font-size:14.5px}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+.btn.small{padding:7px 13px;font-size:13px}
+input,select{border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-size:15px;outline:0;background:#fff}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.row input{flex:1;min-width:230px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+.toggle{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
+.toggle:last-child{border:0}.toggle b{display:block}.toggle span{color:var(--mut);font-size:13.5px}
+.sw{width:48px;height:27px;border-radius:99px;background:#d5dbe8;position:relative;cursor:pointer;flex:none}
+.sw:after{content:'';position:absolute;width:21px;height:21px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s;box-shadow:0 1px 4px #0003}
+.sw.on{background:var(--acc)}.sw.on:after{left:24px}
+.view{display:none}.view.on{display:block}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#101736;color:#fff;padding:13px 21px;border-radius:12px;font-weight:600;display:none;z-index:9}
+</style><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script></head><body>
+<div class="layout">
+<aside class="side">
+<div class="logo">Meet<span>Minutes</span></div><small>Admin panel</small>
+<nav>
+<a class="on" data-v="overview">Overview</a>
+<a data-v="meetings">Meetings</a>
+<a data-v="clients">Clients</a>
+<a data-v="agent">Agent control</a>
+<a data-v="settings">Settings</a>
+<a href="index.html">← Public website</a>
+</nav>
+</aside>
+<main>
+<section class="view on" id="v-overview">
+<h1>Overview</h1><p class="sub">Your meeting agent business at a glance.</p>
+<div class="stats">
+<div class="stat"><b id="stMeetings">1</b><span>Meetings completed</span><br><span class="up">▲ Live test passed</span></div>
+<div class="stat"><b id="stClients">3</b><span>Clients &amp; trials</span><br><span class="up">▲ 2 on free pilot</span></div>
+<div class="stat"><b>₹1,999</b><span>Monthly plan price</span><br><span>per client, unlimited meetings</span></div>
+<div class="stat"><b id="stRevenue">₹0</b><span>Revenue this month</span><br><span>First paying client is the goal</span></div>
+</div>
+<div class="panel"><h2>Send agent to a meeting</h2>
+<p>Paste a Google Meet link. The agent joins as “MeetMinutes Agent”, listens with captions on, and returns the transcript and minutes. Hindi and Urdu words are written in Roman script.</p>
+<div class="row"><input id="meetLink" placeholder="meet.google.com/xxx-xxxx-xxx">
+<button class="btn" id="joinBtn">Send agent</button></div>
+<p id="joinMsg" style="margin:13px 0 0"></p></div>
+<div class="panel"><h2>Recent meetings</h2><p>Latest transcripts and minutes generated by the agent.</p>
+<table><tr><th>Meeting</th><th>Participants</th><th>Date</th><th>Status</th><th></th></tr>
+<tbody id="recentBody"></tbody></table></div>
+</section>
+
+<section class="view" id="v-meetings">
+<h1>Meetings</h1><p class="sub">The last 10 meetings are kept here. Download the Minutes of Meeting and the full transcript as separate PDF files.</p>
+<div class="panel"><table><tr><th>Meeting</th><th>Participants</th><th>Date</th><th>Duration</th><th>Status</th><th></th></tr>
+<tbody id="allBody"></tbody></table></div>
+</section>
+
+<section class="view" id="v-clients">
+<h1>Clients</h1><p class="sub">Organisations using MeetMinutes for official meetings, their plan and pilot status.</p>
+<div class="panel"><div class="row" style="margin-bottom:16px">
+<input id="newClient" placeholder="New client name — e.g. ABC Pvt. Ltd.">
+<select id="newPlan"><option>Free pilot (7 days)</option><option>Team ₹1,999/mo</option></select>
+<button class="btn" id="addClient">Add client</button></div>
+<table><tr><th>Client</th><th>Plan</th><th>Meetings</th><th>Status</th><th></th></tr>
+<tbody id="clientBody"></tbody></table></div>
+</section>
+
+<section class="view" id="v-agent">
+<h1>Agent control</h1><p class="sub">How the agent behaves inside meetings.</p>
+<div class="grid2">
+<div class="panel"><h2>Agent identity</h2><p>What participants see when the agent joins.</p>
+<div class="toggle"><div><b>Display name</b><span>Shown in the participant list</span></div><input value="MeetMinutes Agent" style="width:190px"></div>
+<div class="toggle"><div><b>Microphone &amp; camera</b><span>Always off — the agent only listens</span></div><span class="pill done">Off</span></div>
+<div class="toggle"><div><b>Captions</b><span>Turned on automatically for the transcript</span></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+<div class="toggle"><div><b>Announce in chat</b><span>Post “This meeting is being transcribed” on joining</span></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+</div>
+<div class="panel"><h2>Delivery</h2><p>Where minutes go after every meeting.</p>
+<div class="toggle"><div><b>WhatsApp</b><span>Minutes sent to the owner on WhatsApp</span></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+<div class="toggle"><div><b>Email</b><span>Minutes + full transcript as attachment</span></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+<div class="toggle"><div><b>Language</b><span>Hindi, English and Hinglish understood</span></div><span class="pill">Auto</span></div>
+<div class="toggle"><div><b>AI summary</b><span>Better minutes with an AI model (₹5–20/meeting)</span></div><div class="sw" onclick="this.classList.toggle('on')"></div></div>
+</div></div>
+</section>
+
+<section class="view" id="v-settings">
+<h1>Settings</h1><p class="sub">Pricing and business settings.</p>
+<div class="panel"><h2>Pricing</h2><p>Shown on the public website.</p>
+<table><tr><th>Plan</th><th>Price</th><th>Includes</th></tr>
+<tr><td><b>Free pilot</b></td><td>₹0 / 7 days</td><td>Unlimited meetings, transcript + minutes</td></tr>
+<tr><td><b>Team</b></td><td>₹1,999 / month</td><td>Unlimited meetings, WhatsApp + email delivery, searchable archive</td></tr>
+<tr><td><b>Setup</b></td><td>₹9,999 one-time</td><td>Calendar connection, custom minutes format</td></tr></table></div>
+<div class="panel"><h2>Owner</h2><p>Zeeshan Ali Khan · Rampur, India</p>
+<div class="row"><button class="btn ghost" onclick="toast('Settings saved')">Save settings</button></div></div>
+</section>
+</main></div>
+<div class="toast" id="toast"></div>
+<script>
+const $=id=>document.getElementById(id);
+function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2400);}
+document.querySelectorAll('.side a[data-v]').forEach(a=>a.onclick=()=>{
+ document.querySelectorAll('.side a').forEach(x=>x.classList.remove('on'));a.classList.add('on');
+ document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
+ $('v-'+a.dataset.v).classList.add('on');});
+const MEETINGS=[
+{title:'Print Application Demo',people:'Zeeshan Khan, Sahil, Malik',date:'26 Dec 2026, 1:21 AM',dur:'11 min',status:'Minutes ready'}];
+let CLIENTS=JSON.parse(localStorage.getItem('mm-clients')||'null')||[
+{name:'Sahil — Print Application',plan:'Free pilot (7 days)',meetings:1,status:'Trial'},
+{name:'Malik',plan:'Free pilot (7 days)',meetings:1,status:'Trial'},
+{name:'Demo organisation',plan:'Team ₹1,999/mo',meetings:0,status:'Lead'}];
+function renderMeetings(){
+ const row=m=>`<tr><td><b>${m.title}</b></td><td>${m.people}</td><td>${m.date}</td><td><span class="pill done">${m.status}</span></td>
+ <td><button class="btn ghost small" onclick="toast('Transcript and minutes are in the meetings folder')">View</button></td></tr>`;
+ $('recentBody').innerHTML=MEETINGS.map(row).join('');
+ $('allBody').innerHTML=MEETINGS.map(m=>`<tr><td><b>${m.title}</b></td><td>${m.people}</td><td>${m.date}</td><td>${m.dur}</td>
+ <td><span class="pill done">${m.status}</span></td>
+ <td><button class="btn ghost small" onclick="dlPDF('mom')">MOM PDF</button>
+ <button class="btn ghost small" onclick="dlPDF('transcript')">Transcript PDF</button></td></tr>`).join('');
+ $('stMeetings').textContent=MEETINGS.length;}
+function renderClients(){
+ $('clientBody').innerHTML=CLIENTS.map((c,i)=>`<tr><td><b>${c.name}</b></td><td>${c.plan}</td><td>${c.meetings}</td>
+ <td><span class="pill ${c.status=='Active'?'done':c.status=='Trial'?'trial':''}">${c.status}</span></td>
+ <td><button class="btn ghost small" onclick="activate(${i})">${c.status=='Active'?'Active ✓':'Mark active'}</button></td></tr>`).join('');
+ $('stClients').textContent=CLIENTS.length;
+ $('stRevenue').textContent='₹'+(CLIENTS.filter(c=>c.status=='Active').length*1999).toLocaleString('en-IN');
+ localStorage.setItem('mm-clients',JSON.stringify(CLIENTS));}
+window.activate=i=>{CLIENTS[i].status='Active';renderClients();toast(CLIENTS[i].name+' is now an active client');};
+$('addClient').onclick=()=>{const n=$('newClient').value.trim();if(!n)return;
+ CLIENTS.unshift({name:n,plan:$('newPlan').value,meetings:0,status:$('newPlan').value.includes('Free')?'Trial':'Active'});
+ $('newClient').value='';renderClients();toast('Client added');};
+$('joinBtn').onclick=async()=>{
+ const link=$('meetLink').value.trim();
+ if(!/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/.test(link)){$('joinMsg').textContent='Please paste a valid Google Meet link.';return;}
+ $('joinMsg').textContent='Sending agent to the meeting…';
+ try{const r=await fetch('/api/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({link})});
+  const d=await r.json();$('joinMsg').textContent=d.message||'Agent sent. Admit “MeetMinutes Agent” in the meeting.';}
+ catch(e){$('joinMsg').innerHTML='The agent server is not connected on this public page yet. '+
+ 'Run <b>python server.py</b> on the agent computer, or send the Meet link to Zeeshan and the agent will join.';}};
+
+const MOM_TEXT=`Minutes of Meeting — Print Application Demo
+Date: 26 December 2026, 1:21-1:32 AM IST
+Participants: Zeeshan Khan, Sahil, Malik
+
+What was discussed:
+- Sahil presented his printing application by sharing his screen.
+- The application is made for cyber cafes, stationery shops, colleges, universities, libraries, hostels and corporate offices.
+- Customers upload a file and customise copies, paper size, orientation and page range.
+- It is meant for offline shops, not online users. Prints follow a first-come, first-served queue.
+- Payment by UPI, or cash at the counter with shopkeeper approval before printing.
+- Dashboard shows revenue, jobs completed/pending/failed, total pages, active printers and monthly revenue.
+- Problem solved: crowds at cyber cafes and stationery shops, especially in college time.
+
+Decisions:
+- No express / immediate-print option; the queue is first-come, first-served.
+- Cash payment needs shopkeeper approval before the print is released.
+
+Next step:
+- Zeeshan liked the project and ended the meeting to see the MeetMinutes MOM.`;
+const TRANSCRIPT_TEXT=`Zeeshan Khan: Well, hey.
+Sahil: Now, let me share my screen.
+Malik: The agenda of the meeting is below.
+Sahil: So now you can see my screen.
+Malik: Yes, it is visible.
+Zeeshan Khan: Yes, we can see it.
+Sahil: This is my application. It is made for cyber cafes and stationery shops, colleges, universities, libraries, hostels and corporate offices. Customers can upload a file and customise copies, paper size, orientation and page range.
+Zeeshan Khan: So the customer will see this interface only?
+Sahil: Yes, customers see this. It is only for offline shops, like stationery shops and cyber cafes. It is not made for online users.
+Zeeshan Khan: Is there any option for an immediate print, express, if a customer wants his print earlier than others?
+Sahil: No, there is no such option. The queue is based on first come, first served.
+Zeeshan Khan: What if someone's print is done but he did not pay and went away?
+Sahil: The shopkeeper approves the cash payment at the counter, and only then the document is printed.
+Sahil: The dashboard shows total revenue, print jobs completed, pending and failed, total pages printed, active printers and monthly revenue, everything in one place.
+Malik: Why will users use it? What problem does it solve?
+Sahil: There is a lot of crowd at cyber cafes and stationery shops, especially in college time. This application reduces the crowd because customers can order prints themselves.
+Zeeshan Khan: I like your project. We should end this meeting for now and see the result of the MeetMinutes Agent.
+Malik: Let us see the result of the MeetMinutes Agent MOM.`;
+function dlPDF(kind){
+ const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',format:'a4'});
+ const W=doc.internal.pageSize.getWidth();let y=56;
+ const title=kind=='mom'?'Minutes of Meeting':'Meeting Transcript';
+ const body=kind=='mom'?MOM_TEXT:TRANSCRIPT_TEXT;
+ doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text(title,48,y);y+=12;
+ doc.setDrawColor(36,86,230);doc.setLineWidth(2);doc.line(48,y,W-48,y);y+=26;
+ doc.setFont('helvetica','normal');doc.setFontSize(11.5);
+ doc.splitTextToSize(body,W-96).forEach(l=>{if(y>780){doc.addPage();y=56;}doc.text(l,48,y);y+=17;});
+ doc.setFontSize(9);doc.text('Generated by MeetMinutes Agent',48,812);
+ doc.save(kind=='mom'?'minutes-of-meeting.pdf':'meeting-transcript.pdf');
+ toast(title+' PDF downloaded');}
+renderMeetings();renderClients();
+</script></body></html>
