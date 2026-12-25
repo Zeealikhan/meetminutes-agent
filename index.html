@@ -75,11 +75,24 @@ h2{font-family:Fraunces,serif;font-weight:600;font-size:clamp(28px,3.6vw,40px);t
 .stack span{background:#fff;border:1px solid var(--line);border-radius:99px;padding:9px 17px;font-weight:600;font-size:14px;color:#333c5c}
 footer{margin-top:80px;background:var(--navy);color:#aebcf5;padding:48px 0;text-align:center;line-height:1.8}
 footer b{color:#fff}
+
+html[data-theme="dark"]{--ink:#e8ecf8;--mut:#9aa6c7;--line:#26305a;--bg:#0a0f24}
+html[data-theme="dark"] body{background:var(--bg);color:var(--ink)}
+html[data-theme="dark"] header{background:rgba(10,15,36,.92)}
+html[data-theme="dark"] .panel,html[data-theme="dark"] .card,html[data-theme="dark"] .step,
+html[data-theme="dark"] .mock,html[data-theme="dark"] .stack span{background:#121a3d;color:var(--ink)}
+html[data-theme="dark"] .tline p,html[data-theme="dark"] #mom,html[data-theme="dark"] .mombox li{color:#c6cfec}
+html[data-theme="dark"] .mombox{background:#16204d;border-color:#2a3a7d}
+html[data-theme="dark"] .joinbar{background:#121a3d}
+html[data-theme="dark"] .joinbar input{background:transparent;color:var(--ink)}
+html[data-theme="dark"] .btn.ghost{background:#121a3d;color:var(--ink)}
+html[data-theme="dark"] .saved div{background:#0d1430}
+#themeBtn{background:none;border:1px solid var(--line);border-radius:10px;padding:9px 13px;cursor:pointer;font-size:15px;color:var(--ink)}
 </style></head><body>
 <header><div class="hin">
 <div class="logo">Meet<span>Minutes</span></div>
 <nav><a href="#demo">Live demo</a><a href="#how">How it works</a><a href="#who">Who it is for</a><a href="#pricing">Pricing</a><a href="admin.html">Admin</a></nav>
-<a class="cta" href="#demo">Start free pilot</a>
+<button id="themeBtn" title="Night mode">🌙</button><a class="cta" href="#demo">Start free pilot</a>
 </div></header>
 
 <div class="hero"><div class="in">
@@ -258,4 +271,15 @@ $('saveBtn').onclick=()=>{if(!lines.length){alert('Run a meeting first, then sav
  localStorage.setItem('meetminutes',JSON.stringify(all.slice(0,10)));renderSaved();
  $('saveBtn').textContent='Saved ✓';setTimeout(()=>$('saveBtn').textContent='Save meeting',1600);};
 renderSaved();
+</script>
+<script>
+(function(){const saved=localStorage.getItem('mm-theme');
+ const sys=window.matchMedia('(prefers-color-scheme: dark)').matches;
+ const theme=saved||(sys?'dark':'light');
+ document.documentElement.dataset.theme=theme;
+ const btn=document.getElementById('themeBtn');
+ const paint=()=>btn.textContent=document.documentElement.dataset.theme=='dark'?'☀️':'🌙';
+ paint();
+ btn.onclick=()=>{const next=document.documentElement.dataset.theme=='dark'?'light':'dark';
+  document.documentElement.dataset.theme=next;localStorage.setItem('mm-theme',next);paint();};})();
 </script></body></html>

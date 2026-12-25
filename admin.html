@@ -40,8 +40,15 @@ input,select{border:1px solid var(--line);border-radius:11px;padding:11px 13px;f
 .sw.on{background:var(--acc)}.sw.on:after{left:24px}
 .view{display:none}.view.on{display:block}
 .toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#101736;color:#fff;padding:13px 21px;border-radius:12px;font-weight:600;display:none;z-index:9}
+
+html[data-theme="dark"]{--bg:#0a0f24;--card:#121a3d;--ink:#e8ecf8;--mut:#9aa6c7;--line:#26305a;--soft:#1a2650}
+html[data-theme="dark"] input,html[data-theme="dark"] select{background:#0d1430;color:var(--ink)}
+html[data-theme="dark"] .btn.ghost{background:#121a3d;color:var(--ink)}
+html[data-theme="dark"] .saved div{background:#0d1430}
+#themeBtn{position:fixed;top:18px;right:22px;z-index:20;background:var(--card);border:1px solid var(--line);
+border-radius:10px;padding:9px 13px;cursor:pointer;font-size:15px;color:var(--ink)}
 </style><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script></head><body>
-<div class="layout">
+<button id="themeBtn" title="Night mode">🌙</button><div class="layout">
 <aside class="side">
 <div class="logo">Meet<span>Minutes</span></div><small>Admin panel</small>
 <nav>
@@ -209,4 +216,15 @@ function dlPDF(kind){
  doc.save(kind=='mom'?'minutes-of-meeting.pdf':'meeting-transcript.pdf');
  toast(title+' PDF downloaded');}
 renderMeetings();renderClients();
+</script>
+<script>
+(function(){const saved=localStorage.getItem('mm-theme');
+ const sys=window.matchMedia('(prefers-color-scheme: dark)').matches;
+ const theme=saved||(sys?'dark':'light');
+ document.documentElement.dataset.theme=theme;
+ const btn=document.getElementById('themeBtn');
+ const paint=()=>btn.textContent=document.documentElement.dataset.theme=='dark'?'☀️':'🌙';
+ paint();
+ btn.onclick=()=>{const next=document.documentElement.dataset.theme=='dark'?'light':'dark';
+  document.documentElement.dataset.theme=next;localStorage.setItem('mm-theme',next);paint();};})();
 </script></body></html>
