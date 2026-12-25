@@ -88,6 +88,38 @@ html[data-theme="dark"] .joinbar input{background:transparent;color:var(--ink)}
 html[data-theme="dark"] .btn.ghost{background:#121a3d;color:var(--ink)}
 html[data-theme="dark"] .saved div{background:#0d1430}
 #themeBtn{background:none;border:1px solid var(--line);border-radius:10px;padding:9px 13px;cursor:pointer;font-size:15px;color:var(--ink)}
+
+/* ---- Mobile responsive ---- */
+@media(max-width:760px){
+ header .hin{padding:12px 16px;gap:10px}
+ nav{display:none}
+ .cta{padding:9px 14px;font-size:13.5px}
+ #themeBtn{padding:8px 11px}
+ .hero .in{padding:48px 18px 44px;gap:32px}
+ h1{font-size:36px}
+ .hero p.lead{font-size:16px}
+ .joinbar{flex-direction:column;padding:10px}
+ .joinbar input{padding:13px 12px;font-size:16px}
+ .joinbar .btn{width:100%;padding:14px}
+ .mock .body{padding:16px}
+ .wrap{padding:0 16px}
+ section.sec{padding:48px 0 4px}
+ .panel{padding:18px;border-radius:16px}
+ #transcript{height:300px}#mom{min-height:0}
+ .row .btn{flex:1 1 46%;padding:13px 10px;font-size:14px}
+ .grid,.steps{grid-template-columns:1fr}
+ .card,.step{padding:20px}
+ .stack span{font-size:13px;padding:8px 13px}
+ footer{padding:36px 18px;font-size:14px}
+}
+@media(max-width:420px){
+ h1{font-size:31px}
+ .logo{font-size:19px}
+ .row .btn{flex:1 1 100%}
+ .tline p{font-size:14px}
+}
+img,video{max-width:100%}
+body{overflow-x:hidden}
 </style></head><body>
 <header><div class="hin">
 <div class="logo">Meet<span>Minutes</span></div>
