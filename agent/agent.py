@@ -61,7 +61,7 @@ def make_mom(transcript: str, title: str = "Official Meeting") -> MinutesOfMeeti
     if provider == "gemini":
         from langchain_google_genai import ChatGoogleGenerativeAI
         llm = ChatGoogleGenerativeAI(
-            model=os.environ.get("MOM_MODEL", "gemini-2.0-flash"),
+            model=os.environ.get("MOM_MODEL", "gemini-3.8-flash"),
             temperature=0.1,
         ).with_structured_output(MinutesOfMeeting)
     else:
