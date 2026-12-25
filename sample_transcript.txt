@@ -1,0 +1,7 @@
+Zeeshan: Assalam alaikum, aaj ki meeting me hum printing application ke launch par faisla karenge.
+Sahil: Application taiyaar hai. Queue first-come first-served rahegi, express print ka option abhi nahi hoga.
+Malik: Payment ka kya hoga? Agar customer print lekar paisa na de to?
+Sahil: Cash par shopkeeper pehle approve karega, phir print niklega. UPI par payment pehle aayegi.
+Zeeshan: Theek hai, faisla pakka. Sahil, tum Friday tak do dukano par pilot shuru karo.
+Malik: Main Monday tak rate list taiyaar kar dunga.
+Zeeshan: Agli meeting agle Monday hogi. Allah Hafiz.
