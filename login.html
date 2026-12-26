@@ -5,19 +5,35 @@
 <style>
 body{font-family:Inter,system-ui,sans-serif;background:#f8fafc;color:#0f172a;margin:0;
 display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
-.box{width:100%;max-width:420px;text-align:center;background:#fff;border:1px solid #e2e8f0;
-border-radius:20px;padding:40px 32px;box-shadow:0 16px 40px #0f172a14}
+.box{width:100%;max-width:440px;text-align:center}
 h1{font-size:28px;margin:0 0 6px}h1 span{color:#2563eb}
-p{color:#64748b;margin:0 0 26px;line-height:1.6}
-.btn{display:block;background:#2563eb;color:#fff;font-weight:700;font-size:16px;
-padding:15px;border-radius:12px;text-decoration:none}
-.btn:hover{background:#1d4ed8}
-a.back{color:#2563eb;text-decoration:none;font-size:14px}
+p{color:#64748b;margin:0 0 24px}
+#sign-in{display:flex;justify-content:center;min-height:120px}
+a{color:#2563eb;text-decoration:none}
 </style></head><body>
 <div class="box">
 <h1>Meet<span>Minutes</span></h1>
 <p>Sign in with Google, or with your phone number and OTP.</p>
-<a class="btn" href="https://key-sheep-6264.clerk.accounts.dev/sign-in?redirect_url=https%3A%2F%2Fzeealikhan.github.io%2Fmeetminutes-agent%2Fadmin.html">Sign in</a>
-<p style="margin:22px 0 0"><a class="back" href="index.html">← Back to home</a></p>
+<div id="sign-in">Loading sign-in…</div>
+<p style="margin-top:20px"><a href="index.html">← Back to home</a></p>
 </div>
+<script async crossorigin="anonymous"
+  data-clerk-publishable-key="pk_test_a2V5LXNoZWVwLTYyNjQuY2xlcmsuYWNjb3VudHMuZGV2JA"
+  src="https://key-sheep-6264.clerk.accounts.dev/npm/@clerk/clerk-js@latest/dist/clerk.browser.js"></script>
+<script async crossorigin="anonymous"
+  src="https://key-sheep-6264.clerk.accounts.dev/npm/@clerk/ui@1/dist/ui.browser.js"></script>
+<script>
+window.addEventListener("load", async () => {
+  try {
+    await window.Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
+    if (window.Clerk.user) { location.href = "admin.html"; return; }
+    document.getElementById("sign-in").innerHTML = "";
+    window.Clerk.mountSignIn(document.getElementById("sign-in"), {
+      afterSignInUrl: "admin.html", afterSignUpUrl: "admin.html"
+    });
+  } catch (e) {
+    document.getElementById("sign-in").textContent = "Sign-in could not load. Please refresh.";
+  }
+});
+</script>
 </body></html>
