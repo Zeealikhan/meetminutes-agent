@@ -2,15 +2,15 @@
 <title>MeetMinutes Admin Panel</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f4f6fb;--card:#fff;--ink:#141a2e;--mut:#5c657d;--line:#e3e7f0;--acc:#2456e6;--grn:#067647;--red:#d92d20;--soft:#eef3ff}
+:root{--bg:#f8fafc;--card:#fff;--ink:#141a2e;--mut:#5c657d;--line:#e3e7f0;--acc:#2456e6;--grn:#067647;--red:#d92d20;--soft:#eef3ff}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}
 .layout{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
 @media(max-width:820px){.layout{grid-template-columns:1fr}.side{display:none}}
-.side{background:#101736;color:#c7cdea;padding:24px 18px}
+.side{background:#0f172a;color:#cbd5e1;padding:24px 18px}
 .logo{color:#fff;font-weight:800;font-size:20px;margin-bottom:6px}.logo span{color:#7ea2ff}
 .side small{color:#8b96bd}
 .side nav{margin-top:26px;display:flex;flex-direction:column;gap:4px}
-.side a{color:#c7cdea;text-decoration:none;padding:11px 13px;border-radius:10px;font-weight:600;font-size:14.5px;cursor:pointer}
+.side a{color:#cbd5e1;text-decoration:none;padding:11px 13px;border-radius:10px;font-weight:600;font-size:14.5px;cursor:pointer}
 .side a.on,.side a:hover{background:#1d2752;color:#fff}
 main{padding:28px;max-width:1150px;width:100%}
 h1{font-size:27px;margin:0 0 4px;letter-spacing:-.02em}.sub{color:var(--mut);margin:0 0 24px}
@@ -39,12 +39,12 @@ input,select{border:1px solid var(--line);border-radius:11px;padding:11px 13px;f
 .sw:after{content:'';position:absolute;width:21px;height:21px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s;box-shadow:0 1px 4px #0003}
 .sw.on{background:var(--acc)}.sw.on:after{left:24px}
 .view{display:none}.view.on{display:block}
-.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#101736;color:#fff;padding:13px 21px;border-radius:12px;font-weight:600;display:none;z-index:9}
+.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:13px 21px;border-radius:12px;font-weight:600;display:none;z-index:9}
 
-html[data-theme="dark"]{--bg:#0a0f24;--card:#121a3d;--ink:#e8ecf8;--mut:#9aa6c7;--line:#26305a;--soft:#1a2650}
-html[data-theme="dark"] input,html[data-theme="dark"] select{background:#0d1430;color:var(--ink)}
-html[data-theme="dark"] .btn.ghost{background:#121a3d;color:var(--ink)}
-html[data-theme="dark"] .saved div{background:#0d1430}
+html[data-theme="dark"]{--bg:#0a0f24;--card:#1e293b;--ink:#f1f5f9;--mut:#9aa6c7;--line:#26305a;--soft:#1a2650}
+html[data-theme="dark"] input,html[data-theme="dark"] select{background:#0f172a;color:var(--ink)}
+html[data-theme="dark"] .btn.ghost{background:#1e293b;color:var(--ink)}
+html[data-theme="dark"] .saved div{background:#0f172a}
 #themeBtn{position:fixed;top:18px;right:22px;z-index:20;background:var(--card);border:1px solid var(--line);
 border-radius:10px;padding:9px 13px;cursor:pointer;font-size:15px;color:var(--ink)}
 
