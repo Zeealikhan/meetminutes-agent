@@ -13,6 +13,11 @@ from dotenv import load_dotenv
 load_dotenv()
 
 SCHEMA = [
+"""CREATE TABLE IF NOT EXISTS users (
+    id SERIAL PRIMARY KEY, clerk_id TEXT UNIQUE NOT NULL,
+    name TEXT, email TEXT, phone TEXT,
+    plan TEXT DEFAULT 'Free pilot (7 days)', status TEXT DEFAULT 'Trial',
+    created_at TIMESTAMPTZ DEFAULT now())""",
 """CREATE TABLE IF NOT EXISTS clients (
     id SERIAL PRIMARY KEY, name TEXT NOT NULL, email TEXT UNIQUE,
     plan TEXT DEFAULT 'Free pilot (7 days)', status TEXT DEFAULT 'Trial',
@@ -22,6 +27,7 @@ SCHEMA = [
     title TEXT NOT NULL, participants TEXT, meet_link TEXT,
     transcript TEXT NOT NULL, mom TEXT NOT NULL,
     started_at TIMESTAMPTZ DEFAULT now(), duration_min INTEGER)""",
+"ALTER TABLE meetings ADD COLUMN IF NOT EXISTS user_id INTEGER REFERENCES users(id)",
 ]
 
 def _sql(query, params=None):
@@ -45,11 +51,11 @@ def init_db():
         _sql(q)
 
 def save_meeting(title, participants, transcript, mom, meet_link="",
-                 client_id=None, duration_min=None):
+                 client_id=None, duration_min=None, user_id=None):
     res = _sql("""INSERT INTO meetings
-        (client_id, title, participants, meet_link, transcript, mom, duration_min)
-        VALUES ($1,$2,$3,$4,$5,$6,$7) RETURNING id""",
-        [client_id, title, participants, meet_link, transcript, mom, duration_min])
+        (client_id, user_id, title, participants, meet_link, transcript, mom, duration_min)
+        VALUES ($1,$2,$3,$4,$5,$6,$7,$8) RETURNING id""",
+        [client_id, user_id, title, participants, meet_link, transcript, mom, duration_min])
     return res["rows"][0]["id"]
 
 def last_meetings(limit=10, client_id=None):
@@ -66,6 +72,24 @@ def get_meeting(meeting_id):
     res = _sql("""SELECT id, title, participants, transcript, mom, started_at
         FROM meetings WHERE id=$1""", [meeting_id])
     return res["rows"][0] if res["rows"] else None
+
+def upsert_user(clerk_id, name=None, email=None, phone=None):
+    """Login par user banao ya purana lao. Returns users.id"""
+    res = _sql("""INSERT INTO users (clerk_id, name, email, phone)
+        VALUES ($1,$2,$3,$4)
+        ON CONFLICT (clerk_id) DO UPDATE SET
+          name=COALESCE(EXCLUDED.name, users.name),
+          email=COALESCE(EXCLUDED.email, users.email),
+          phone=COALESCE(EXCLUDED.phone, users.phone)
+        RETURNING id""", [clerk_id, name, email, phone])
+    return res["rows"][0]["id"]
+
+def user_meetings(user_id, limit=10):
+    """Sirf is user ki pichli meetings."""
+    res = _sql("""SELECT id, title, participants, started_at, duration_min
+        FROM meetings WHERE user_id=$1 ORDER BY started_at DESC LIMIT $2""",
+        [user_id, limit])
+    return res["rows"]
 
 if __name__ == "__main__":
     init_db()
