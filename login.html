@@ -17,23 +17,25 @@ a{color:#2563eb;text-decoration:none}
 <div id="sign-in">Loading sign-in…</div>
 <p style="margin-top:20px"><a href="index.html">← Back to home</a></p>
 </div>
-<script async crossorigin="anonymous"
-  data-clerk-publishable-key="pk_test_a2V5LXNoZWVwLTYyNjQuY2xlcmsuYWNjb3VudHMuZGV2JA"
-  src="https://key-sheep-6264.clerk.accounts.dev/npm/@clerk/clerk-js@latest/dist/clerk.browser.js"></script>
-<script async crossorigin="anonymous"
-  src="https://key-sheep-6264.clerk.accounts.dev/npm/@clerk/ui@1/dist/ui.browser.js"></script>
-<script>
-window.addEventListener("load", async () => {
-  try {
-    await window.Clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
-    if (window.Clerk.user) { location.href = "admin.html"; return; }
-    document.getElementById("sign-in").innerHTML = "";
-    window.Clerk.mountSignIn(document.getElementById("sign-in"), {
-      afterSignInUrl: "admin.html", afterSignUpUrl: "admin.html"
-    });
-  } catch (e) {
-    document.getElementById("sign-in").textContent = "Sign-in could not load. Please refresh.";
-  }
+<script type="module">
+import { Clerk } from "https://esm.sh/@clerk/clerk-js@latest";
+const publishableKey = "pk_test_a2V5LXNoZWVwLTYyNjQuY2xlcmsuYWNjb3VudHMuZGV2JA";
+const clerkDomain = atob(publishableKey.split("_")[2]).slice(0, -1);
+await new Promise((resolve, reject) => {
+  const script = document.createElement("script");
+  script.src = `https://${clerkDomain}/npm/@clerk/ui@1/dist/ui.browser.js`;
+  script.async = true; script.crossOrigin = "anonymous";
+  script.onload = resolve; script.onerror = reject;
+  document.head.appendChild(script);
 });
+const clerk = new Clerk(publishableKey);
+await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
+if (clerk.isSignedIn) { location.href = "admin.html"; }
+else {
+  document.getElementById("sign-in").innerHTML = "";
+  clerk.mountSignIn(document.getElementById("sign-in"), {
+    afterSignInUrl: "admin.html", afterSignUpUrl: "admin.html"
+  });
+}
 </script>
 </body></html>
