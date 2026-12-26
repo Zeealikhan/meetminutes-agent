@@ -40,6 +40,10 @@ def send_minutes(emails, title, mom_pdf_path, transcript_pdf_path, mom_text=""):
         "https://api.resend.com/emails",
         data=json.dumps(body).encode(),
         headers={"Authorization": f"Bearer {key}",
-                 "Content-Type": "application/json"})
-    with urllib.request.urlopen(req, timeout=30) as r:
-        return json.loads(r.read())
+                 "Content-Type": "application/json",
+                 "User-Agent": "MeetMinutes/1.0"})
+    try:
+        with urllib.request.urlopen(req, timeout=30) as r:
+            return json.loads(r.read())
+    except urllib.error.HTTPError as e:
+        raise RuntimeError(f"Resend {e.code}: {e.read().decode()[:400]}")
