@@ -58,13 +58,14 @@ document.getElementById("googleBtn").onclick = async () => {
 let confirmation;
 document.getElementById("sendOtp").onclick = async () => {
   msg.textContent = "";
-  const phone = document.getElementById("phone").value.replace(/\s+/g, "");
+  let phone = document.getElementById("phone").value.replace(/[\s-]/g, "");
+  if (/^[6-9]\d{9}$/.test(phone)) phone = "+91" + phone;
   try {
     const verifier = new RecaptchaVerifier(auth, "recaptcha", { size: "invisible" });
     confirmation = await signInWithPhoneNumber(auth, phone, verifier);
     document.getElementById("phoneStep").style.display = "none";
     document.getElementById("otpStep").style.display = "block";
-  } catch (e) { msg.textContent = "Could not send OTP. Check the number and try again."; }
+  } catch (e) { msg.textContent = "OTP nahi gaya (" + (e.code || e.message) + "). Number +91 ke saath likho."; }
 };
 document.getElementById("verifyOtp").onclick = async () => {
   msg.textContent = "";
