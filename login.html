@@ -2,40 +2,22 @@
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in — MeetMinutes</title>
+<meta http-equiv="refresh" content="0;url=https://key-sheep-6264.accounts.dev/sign-in?redirect_url=https%3A%2F%2Fzeealikhan.github.io%2Fmeetminutes-agent%2Fadmin.html">
 <style>
 body{font-family:Inter,system-ui,sans-serif;background:#f8fafc;color:#0f172a;margin:0;
 display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
-.box{width:100%;max-width:440px;text-align:center}
+.box{width:100%;max-width:420px;text-align:center;background:#fff;border:1px solid #e2e8f0;
+border-radius:20px;padding:40px 32px;box-shadow:0 16px 40px #0f172a14}
 h1{font-size:28px;margin:0 0 6px}h1 span{color:#2563eb}
-p{color:#64748b;margin:0 0 24px}
-#sign-in{display:flex;justify-content:center;min-height:120px}
-a{color:#2563eb;text-decoration:none}
+p{color:#64748b;margin:0 0 26px;line-height:1.6}
+.btn{display:block;background:#2563eb;color:#fff;font-weight:700;font-size:16px;
+padding:15px;border-radius:12px;text-decoration:none}
+a.back{color:#2563eb;text-decoration:none;font-size:14px}
 </style></head><body>
 <div class="box">
 <h1>Meet<span>Minutes</span></h1>
-<p>Sign in with Google, or with your phone number and OTP.</p>
-<div id="sign-in">Loading sign-in…</div>
-<p style="margin-top:20px"><a href="index.html">← Back to home</a></p>
+<p>Taking you to secure sign-in — Google, or phone number and OTP.</p>
+<a class="btn" href="https://key-sheep-6264.accounts.dev/sign-in?redirect_url=https%3A%2F%2Fzeealikhan.github.io%2Fmeetminutes-agent%2Fadmin.html">Sign in</a>
+<p style="margin:22px 0 0"><a class="back" href="index.html">← Back to home</a></p>
 </div>
-<script type="module">
-import { Clerk } from "https://esm.sh/@clerk/clerk-js@latest";
-const publishableKey = "pk_test_a2V5LXNoZWVwLTYyNjQuY2xlcmsuYWNjb3VudHMuZGV2JA";
-const clerkDomain = atob(publishableKey.split("_")[2]).slice(0, -1);
-await new Promise((resolve, reject) => {
-  const script = document.createElement("script");
-  script.src = `https://${clerkDomain}/npm/@clerk/ui@1/dist/ui.browser.js`;
-  script.async = true; script.crossOrigin = "anonymous";
-  script.onload = resolve; script.onerror = reject;
-  document.head.appendChild(script);
-});
-const clerk = new Clerk(publishableKey);
-await clerk.load({ ui: { ClerkUI: window.__internal_ClerkUICtor } });
-if (clerk.isSignedIn) { location.href = "admin.html"; }
-else {
-  document.getElementById("sign-in").innerHTML = "";
-  clerk.mountSignIn(document.getElementById("sign-in"), {
-    afterSignInUrl: "admin.html", afterSignUpUrl: "admin.html"
-  });
-}
-</script>
 </body></html>
