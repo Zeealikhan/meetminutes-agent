@@ -28,42 +28,14 @@ button:focus-visible,.btn:focus-visible,.cta:focus-visible,a:focus-visible{outli
 </style></head><body>
 <div class="box">
 <h1>Meet<span>Minutes</span></h1>
-<p>Sign in to manage your meetings.</p>
+<p>Sign in with your Google account to manage your meetings.</p>
 <button id="googleBtn">Continue with Google</button>
-<div class="or">or</div>
-<div id="phoneStep">
-<div style="display:flex;gap:8px">
-<select id="country" style="padding:13px 10px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;background:#fff">
-<option value="+91" selected>🇮🇳 +91 India</option>
-<option value="+92">🇵🇰 +92 Pakistan</option>
-<option value="+880">🇧🇩 +880 Bangladesh</option>
-<option value="+971">🇦🇪 +971 UAE</option>
-<option value="+966">🇸🇦 +966 Saudi Arabia</option>
-<option value="+974">🇶🇦 +974 Qatar</option>
-<option value="+965">🇰🇼 +965 Kuwait</option>
-<option value="+44">🇬🇧 +44 UK</option>
-<option value="+1">🇺🇸 +1 USA</option>
-<option value="+61">🇦🇺 +61 Australia</option>
-<option value="+65">🇸🇬 +65 Singapore</option>
-<option value="+60">🇲🇾 +60 Malaysia</option>
-<option value="+977">🇳🇵 +977 Nepal</option>
-<option value="+94">🇱🇰 +94 Sri Lanka</option>
-</select>
-<input id="phone" type="tel" placeholder="Phone number" style="flex:1">
-</div>
-<button class="primary" id="sendOtp">Send OTP</button>
-</div>
-<div id="otpStep" style="display:none">
-<input id="otp" inputmode="numeric" placeholder="Enter OTP">
-<button class="primary" id="verifyOtp">Verify and sign in</button>
-</div>
-<div id="recaptcha"></div>
 <div id="msg"></div>
 <div class="center"><a href="index.html">← Back to home</a></div>
 </div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
-import { getAuth, GoogleAuthProvider, signInWithPopup, RecaptchaVerifier, signInWithPhoneNumber, onAuthStateChanged }
+import { getAuth, GoogleAuthProvider, signInWithPopup, onAuthStateChanged }
   from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
 const firebaseConfig = {
   apiKey: "AIzaSyAI_wvuqEgHWxkj5m-K_hONC8DmbVb2N-0",
@@ -80,23 +52,6 @@ document.getElementById("googleBtn").onclick = async () => {
   msg.textContent = "";
   try { await signInWithPopup(auth, new GoogleAuthProvider()); }
   catch (e) { msg.textContent = "Google sign-in failed. Please try again."; }
-};
-let confirmation; let verifier;
-document.getElementById("sendOtp").onclick = async () => {
-  msg.textContent = "";
-  let phone = document.getElementById("phone").value.replace(/[\s-]/g, "");
-  if (!phone.startsWith("+")) phone = document.getElementById("country").value + phone.replace(/^0+/, "");
-  try {
-    if (!verifier) verifier = new RecaptchaVerifier(auth, "recaptcha", { size: "invisible" });
-    confirmation = await signInWithPhoneNumber(auth, phone, verifier);
-    document.getElementById("phoneStep").style.display = "none";
-    document.getElementById("otpStep").style.display = "block";
-  } catch (e) { msg.textContent = "Could not send OTP (" + (e.code || e.message) + "). Please check the number and try again."; }
-};
-document.getElementById("verifyOtp").onclick = async () => {
-  msg.textContent = "";
-  try { await confirmation.confirm(document.getElementById("otp").value.trim()); }
-  catch (e) { msg.textContent = "Wrong OTP. Please try again."; }
 };
 </script>
 </body></html>
