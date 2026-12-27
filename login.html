@@ -17,6 +17,14 @@ input{width:100%;padding:13px 14px;border:1px solid #e2e8f0;border-radius:12px;f
 #msg{color:#b91c1c;font-size:14px;min-height:20px;text-align:center;margin-top:12px}
 a{color:#2563eb;text-decoration:none}
 .center{text-align:center;margin-top:18px;font-size:14px}
+
+/* ---- Button animations (standard, smooth) ---- */
+button,.btn,.cta{transition:transform .18s ease,box-shadow .18s ease,background .18s ease,opacity .18s ease}
+button:hover,.btn:hover,.cta:hover{transform:translateY(-2px);box-shadow:0 10px 24px #0f172a26}
+button:active,.btn:active,.cta:active{transform:translateY(0) scale(.98);box-shadow:none}
+button:focus-visible,.btn:focus-visible,.cta:focus-visible,a:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+@media(max-width:640px){button,.btn,.cta{min-height:48px}}
+@media(prefers-reduced-motion:reduce){button,.btn,.cta{transition:none}button:hover,.btn:hover,.cta:hover{transform:none}}
 </style></head><body>
 <div class="box">
 <h1>Meet<span>Minutes</span></h1>

@@ -126,6 +126,14 @@ html[data-theme="dark"] .eyebrow{background:#172554;border-color:#1e40af;color:#
 }
 img,video{max-width:100%}
 body{overflow-x:hidden}
+
+/* ---- Button animations (standard, smooth) ---- */
+button,.btn,.cta{transition:transform .18s ease,box-shadow .18s ease,background .18s ease,opacity .18s ease}
+button:hover,.btn:hover,.cta:hover{transform:translateY(-2px);box-shadow:0 10px 24px #0f172a26}
+button:active,.btn:active,.cta:active{transform:translateY(0) scale(.98);box-shadow:none}
+button:focus-visible,.btn:focus-visible,.cta:focus-visible,a:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
+@media(max-width:640px){button,.btn,.cta{min-height:48px}}
+@media(prefers-reduced-motion:reduce){button,.btn,.cta{transition:none}button:hover,.btn:hover,.cta:hover{transform:none}}
 </style></head><body>
 <header><div class="hin">
 <div class="logo">Meet<span>Minutes</span></div>
