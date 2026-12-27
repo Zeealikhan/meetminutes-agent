@@ -63,17 +63,17 @@ document.getElementById("googleBtn").onclick = async () => {
   try { await signInWithPopup(auth, new GoogleAuthProvider()); }
   catch (e) { msg.textContent = "Google sign-in failed. Please try again."; }
 };
-let confirmation;
+let confirmation; let verifier;
 document.getElementById("sendOtp").onclick = async () => {
   msg.textContent = "";
   let phone = document.getElementById("phone").value.replace(/[\s-]/g, "");
   if (/^[6-9]\d{9}$/.test(phone)) phone = "+91" + phone;
   try {
-    const verifier = new RecaptchaVerifier(auth, "recaptcha", { size: "invisible" });
+    if (!verifier) verifier = new RecaptchaVerifier(auth, "recaptcha", { size: "invisible" });
     confirmation = await signInWithPhoneNumber(auth, phone, verifier);
     document.getElementById("phoneStep").style.display = "none";
     document.getElementById("otpStep").style.display = "block";
-  } catch (e) { msg.textContent = "OTP nahi gaya (" + (e.code || e.message) + "). Number +91 ke saath likho."; }
+  } catch (e) { msg.textContent = "Could not send OTP (" + (e.code || e.message) + "). Please check the number and try again."; }
 };
 document.getElementById("verifyOtp").onclick = async () => {
   msg.textContent = "";
