@@ -253,4 +253,22 @@ renderMeetings();renderClients();
  paint();
  btn.onclick=()=>{const next=document.documentElement.dataset.theme=='dark'?'light':'dark';
   document.documentElement.dataset.theme=next;localStorage.setItem('mm-theme',next);paint();};})();
-</script></body></html>
+</script><div style="position:fixed;top:14px;right:16px;z-index:50"><a data-auth href="login.html" style="background:#fff;border:1px solid #e2e8f0;color:#0f172a;padding:9px 16px;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none">Sign in</a></div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+const auth = getAuth(initializeApp({
+  apiKey: "AIzaSyAI_wvuqEgHWxkj5m-K_hONC8DmbVb2N-0",
+  authDomain: "meetminutes-2e484.firebaseapp.com",
+  projectId: "meetminutes-2e484",
+  appId: "1:659148017497:web:e125e8d87fe63e85c98648"
+}));
+onAuthStateChanged(auth, user => {
+  document.querySelectorAll("[data-auth]").forEach(el => {
+    if (user) { el.textContent = "Log out"; el.href = "#";
+      el.onclick = async e => { e.preventDefault(); await signOut(auth); location.href = "index.html"; }; }
+    else { el.textContent = "Sign in"; el.href = "login.html"; el.onclick = null; }
+  });
+});
+</script>
+</body></html>

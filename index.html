@@ -138,7 +138,7 @@ button:focus-visible,.btn:focus-visible,.cta:focus-visible,a:focus-visible{outli
 <header><div class="hin">
 <div class="logo">Meet<span>Minutes</span></div>
 <nav><a href="#demo">Live demo</a><a href="#how">How it works</a><a href="#who">Who it is for</a><a href="#pricing">Pricing</a><a href="admin.html">Admin</a></nav>
-<button id="themeBtn" title="Night mode">🌙</button><a class="cta" href="login.html" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Sign in</a><a class="cta" href="#demo" style="background:#2563eb;color:#fff">Start free pilot</a>
+<button id="themeBtn" title="Night mode">🌙</button><a class="cta" data-auth href="login.html" style="background:transparent;color:var(--ink);border:1px solid var(--line)">Sign in</a><a class="cta" href="#demo" style="background:#2563eb;color:#fff">Start free pilot</a>
 </div></header>
 
 <div class="hero"><div class="in">
@@ -328,4 +328,22 @@ renderSaved();
  paint();
  btn.onclick=()=>{const next=document.documentElement.dataset.theme=='dark'?'light':'dark';
   document.documentElement.dataset.theme=next;localStorage.setItem('mm-theme',next);paint();};})();
-</script></body></html>
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+const auth = getAuth(initializeApp({
+  apiKey: "AIzaSyAI_wvuqEgHWxkj5m-K_hONC8DmbVb2N-0",
+  authDomain: "meetminutes-2e484.firebaseapp.com",
+  projectId: "meetminutes-2e484",
+  appId: "1:659148017497:web:e125e8d87fe63e85c98648"
+}));
+onAuthStateChanged(auth, user => {
+  document.querySelectorAll("[data-auth]").forEach(el => {
+    if (user) { el.textContent = "Log out"; el.href = "#";
+      el.onclick = async e => { e.preventDefault(); await signOut(auth); location.href = "index.html"; }; }
+    else { el.textContent = "Sign in"; el.href = "login.html"; el.onclick = null; }
+  });
+});
+</script>
+</body></html>
