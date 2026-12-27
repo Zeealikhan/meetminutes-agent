@@ -2,22 +2,74 @@
 <html lang="en"><head><meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sign in — MeetMinutes</title>
-<meta http-equiv="refresh" content="0;url=https://key-sheep-6264.accounts.dev/sign-in?redirect_url=https%3A%2F%2Fzeealikhan.github.io%2Fmeetminutes-agent%2Fadmin.html">
 <style>
 body{font-family:Inter,system-ui,sans-serif;background:#f8fafc;color:#0f172a;margin:0;
 display:flex;min-height:100vh;align-items:center;justify-content:center;padding:20px;box-sizing:border-box}
-.box{width:100%;max-width:420px;text-align:center;background:#fff;border:1px solid #e2e8f0;
-border-radius:20px;padding:40px 32px;box-shadow:0 16px 40px #0f172a14}
-h1{font-size:28px;margin:0 0 6px}h1 span{color:#2563eb}
-p{color:#64748b;margin:0 0 26px;line-height:1.6}
-.btn{display:block;background:#2563eb;color:#fff;font-weight:700;font-size:16px;
-padding:15px;border-radius:12px;text-decoration:none}
-a.back{color:#2563eb;text-decoration:none;font-size:14px}
+.box{width:100%;max-width:420px;background:#fff;border:1px solid #e2e8f0;border-radius:20px;
+padding:40px 32px;box-shadow:0 16px 40px #0f172a14}
+h1{font-size:28px;margin:0 0 6px;text-align:center}h1 span{color:#2563eb}
+p{color:#64748b;margin:0 0 24px;text-align:center;line-height:1.6}
+button{width:100%;padding:14px;border-radius:12px;font-weight:700;font-size:15px;cursor:pointer;border:1px solid #e2e8f0;background:#fff}
+button.primary{background:#2563eb;color:#fff;border:0}
+input{width:100%;padding:13px 14px;border:1px solid #e2e8f0;border-radius:12px;font-size:15px;box-sizing:border-box;margin:10px 0}
+.or{display:flex;align-items:center;gap:12px;color:#94a3b8;margin:20px 0;font-size:13px}
+.or:before,.or:after{content:"";flex:1;height:1px;background:#e2e8f0}
+#msg{color:#b91c1c;font-size:14px;min-height:20px;text-align:center;margin-top:12px}
+a{color:#2563eb;text-decoration:none}
+.center{text-align:center;margin-top:18px;font-size:14px}
 </style></head><body>
 <div class="box">
 <h1>Meet<span>Minutes</span></h1>
-<p>Taking you to secure sign-in — Google, or phone number and OTP.</p>
-<a class="btn" href="https://key-sheep-6264.accounts.dev/sign-in?redirect_url=https%3A%2F%2Fzeealikhan.github.io%2Fmeetminutes-agent%2Fadmin.html">Sign in</a>
-<p style="margin:22px 0 0"><a class="back" href="index.html">← Back to home</a></p>
+<p>Sign in to manage your meetings.</p>
+<button id="googleBtn">Continue with Google</button>
+<div class="or">or</div>
+<div id="phoneStep">
+<input id="phone" type="tel" placeholder="Phone number, e.g. +91 98765 43210">
+<button class="primary" id="sendOtp">Send OTP</button>
 </div>
+<div id="otpStep" style="display:none">
+<input id="otp" inputmode="numeric" placeholder="Enter OTP">
+<button class="primary" id="verifyOtp">Verify and sign in</button>
+</div>
+<div id="recaptcha"></div>
+<div id="msg"></div>
+<div class="center"><a href="index.html">← Back to home</a></div>
+</div>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getAuth, GoogleAuthProvider, signInWithPopup, RecaptchaVerifier, signInWithPhoneNumber, onAuthStateChanged }
+  from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyAI_wvuqEgHWxkj5m-K_hONC8DmbVb2N-0",
+  authDomain: "meetminutes-2e484.firebaseapp.com",
+  projectId: "meetminutes-2e484",
+  storageBucket: "meetminutes-2e484.firebasestorage.app",
+  messagingSenderId: "659148017497",
+  appId: "1:659148017497:web:e125e8d87fe63e85c98648"
+};
+const auth = getAuth(initializeApp(firebaseConfig));
+const msg = document.getElementById("msg");
+onAuthStateChanged(auth, user => { if (user) location.href = "admin.html"; });
+document.getElementById("googleBtn").onclick = async () => {
+  msg.textContent = "";
+  try { await signInWithPopup(auth, new GoogleAuthProvider()); }
+  catch (e) { msg.textContent = "Google sign-in failed. Please try again."; }
+};
+let confirmation;
+document.getElementById("sendOtp").onclick = async () => {
+  msg.textContent = "";
+  const phone = document.getElementById("phone").value.replace(/\s+/g, "");
+  try {
+    const verifier = new RecaptchaVerifier(auth, "recaptcha", { size: "invisible" });
+    confirmation = await signInWithPhoneNumber(auth, phone, verifier);
+    document.getElementById("phoneStep").style.display = "none";
+    document.getElementById("otpStep").style.display = "block";
+  } catch (e) { msg.textContent = "Could not send OTP. Check the number and try again."; }
+};
+document.getElementById("verifyOtp").onclick = async () => {
+  msg.textContent = "";
+  try { await confirmation.confirm(document.getElementById("otp").value.trim()); }
+  catch (e) { msg.textContent = "Wrong OTP. Please try again."; }
+};
+</script>
 </body></html>
