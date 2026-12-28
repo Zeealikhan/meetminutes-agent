@@ -1,60 +1,129 @@
 #!/usr/bin/env python3
 """
-MeetMinutes Live — Google Meet me judne wala agent.
+MeetMinutes Agent - joins a Google Meet, reads live captions, and saves a
+transcript plus Minutes of Meeting (MOM) when the meeting ends.
 
-Kaam:
-1. Diye gaye Google Meet link par ek participant ki tarah judta hai
-   (naam: "MeetMinutes Agent" — sabko dikhta hai ke agent sun raha hai).
-2. Meet ke live captions padh kar poori baatcheet transcript me save karta hai.
-3. Meeting khatm hone par transcript file + MOM (Minutes of Meeting) bana deta hai.
+Echo safety (important when the agent runs on the same PC as a participant):
+the agent opens its own Chromium window, so without protection that window
+would play the meeting audio through the PC speakers a second time, and a
+live microphone in that window could pick the speakers up again. That is
+the echo. This bot therefore launches Chromium with:
+  --mute-audio                        agent window plays NO meeting audio
+  --use-fake-device-for-media-stream  fake (silent) mic/camera, never the
+                                      real microphone or webcam
+  --use-fake-ui-for-media-stream      no permission prompts to click
+  permissions=[]                      no mic/camera permission is granted
+and it turns microphone and camera OFF and verifies they are off before
+clicking Join, and again after entering the meeting.
 
-Chalane se pehle:
+Setup:
   pip install playwright
   playwright install chromium
 
-Pehli baar Google login:
+First-time Google login (saved in the 'browser-profile' folder):
   python meet_bot.py --login
-  (browser khulega, apne Google account se login karo, phir Enter dabao.
-   Login is folder ke 'browser-profile' me save rahega, dobara nahi mangega.)
 
-Meeting me bhejna:
+Send the agent to a meeting:
   python meet_bot.py https://meet.google.com/xxx-xxxx-xxx
-  Meeting khatm ho to Ctrl+C dabao — transcript aur MOM 'meetings/' folder me milenge.
+Press Ctrl+C when the meeting ends; transcript and MOM are saved in
+'meetings/'.
 
-Note: Meeting record karne se pehle sab participants ko batao ke agent sun raha hai.
+Environment:
+  MEET_HEADLESS     Headless by default (no visible window). Set MEET_HEADLESS=0 only for debugging. Note: Google
+                    Meet captions and guest joining are less reliable
+                    headless; if captions stay empty, use headed mode
+                    (the default) so you can see and admit the agent.
+  MEET_JOIN_TIMEOUT_SEC   How long to wait in the lobby for admission
+                          (default 300).
+
+Note: tell all participants that MeetMinutes Agent is listening before it
+joins. It joins under that name so everyone can see it.
 """
 import argparse
-import json
 import os
 import re
+import signal
 import sys
 import time
 from datetime import datetime
 
-from playwright.sync_api import sync_playwright
-
-PROFILE_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "browser-profile")
-MEETINGS_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "meetings")
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+PROFILE_DIR = os.path.join(BASE_DIR, "browser-profile")
+MEETINGS_DIR = os.path.join(BASE_DIR, "meetings")
 AGENT_NAME = "MeetMinutes Agent"
+
+# Chromium flags. The first four are the echo fix; keep them together.
+LAUNCH_ARGS = [
+    "--mute-audio",                          # agent window is silent
+    "--use-fake-device-for-media-stream",    # fake mic/camera, not real ones
+    "--use-fake-ui-for-media-stream",        # auto-dismiss media prompts
+    "--autoplay-policy=no-user-gesture-required",
+    "--disable-blink-features=AutomationControlled",
+    "--no-first-run",
+    "--disable-dev-shm-usage",
+]
+
+# No microphone/camera (or any other) permission is granted to the page.
+CONTEXT_PERMISSIONS = []
+
+_stop_requested = False
+
+
+def _request_stop(signum, frame):  # noqa: ARG001 - signal handler signature
+    global _stop_requested
+    _stop_requested = True
+    print("\nStop requested. Saving transcript and preparing minutes...")
+
+
+def headless_from_env(env=None):
+    env = os.environ if env is None else env
+    return str(env.get("MEET_HEADLESS", "1")).strip().lower() not in ("0", "false", "no", "off")
+
+
+def launch_kwargs(headless=None):
+    """Keyword arguments for launch_persistent_context (unit-testable)."""
+    if headless is None:
+        headless = headless_from_env()
+    return {
+        "headless": bool(headless),
+        "args": list(LAUNCH_ARGS),
+        "permissions": list(CONTEXT_PERMISSIONS),
+    }
+
+
+def _sync_playwright():
+    try:
+        from playwright.sync_api import sync_playwright
+    except ImportError as exc:
+        raise RuntimeError(
+            "Playwright is not installed. Run: pip install playwright && "
+            "playwright install chromium"
+        ) from exc
+    return sync_playwright
 
 
 def login():
+    sync_playwright = _sync_playwright()
     with sync_playwright() as p:
-        ctx = p.chromium.launch_persistent_context(PROFILE_DIR, headless=False)
+        # Headed on purpose: the user must sign in by hand. Still muted with
+        # fake devices so this window can never echo either.
+        ctx = p.chromium.launch_persistent_context(
+            PROFILE_DIR, **launch_kwargs(headless=False))
         page = ctx.new_page()
         page.goto("https://accounts.google.com/")
-        print("Browser me apne Google account se login karo.")
-        input("Login ho jaye to yahan Enter dabao...")
+        print("Sign in to your Google account in the browser window.")
+        input("Press Enter here after signing in...")
         ctx.close()
-    print("Login save ho gaya. Ab meeting me bhej sakte ho.")
+    print("Login saved. You can now send the agent to a meeting.")
 
 
-# Meet captions DOM se padhne wala script: caption box ke naye text ko
-# window.__captions array me jama karta hai.
+# Reads Google Meet's caption DOM into window.__captions. Safe to inject
+# repeatedly: it keeps existing captions and replaces its own timer.
 CAPTION_HOOK = """
 () => {
   window.__captions = window.__captions || [];
-  const seen = new Set(window.__captions.map(c => c.text));
+  if (window.__captionTimer) clearInterval(window.__captionTimer);
+  const seen = new Set(window.__captions.map(c => c.speaker + '|' + c.text));
   const push = (speaker, text) => {
     text = (text || '').trim();
     if (!text) return;
@@ -62,13 +131,12 @@ CAPTION_HOOK = """
     if (last && last.speaker === speaker && text.startsWith(last.text)) {
       last.text = text; return;
     }
-    if (seen.has(text)) return;
-    seen.add(text);
+    const key = speaker + '|' + text;
+    if (seen.has(key)) return;
+    seen.add(key);
     window.__captions.push({speaker: speaker || '', text, t: Date.now()});
   };
   const scan = () => {
-    // Google Meet caption containers (class names badalte rehte hain,
-    // isliye kai selectors try karte hain)
     const boxes = document.querySelectorAll(
       '[jsname="tgaKEf"], .a4cQT, [aria-live="polite"] div, .iOzk7');
     boxes.forEach(box => {
@@ -78,125 +146,368 @@ CAPTION_HOOK = """
     });
   };
   window.__captionTimer = setInterval(scan, 800);
+  scan();
   return true;
 }
 """
 
 
-def join_meeting(url: str):
-    os.makedirs(MEETINGS_DIR, exist_ok=True)
-    stamp = datetime.now().strftime("%Y-%m-%d_%H%M")
-    with sync_playwright() as p:
-        ctx = p.chromium.launch_persistent_context(
-            PROFILE_DIR,
-            headless=False,
-            args=["--use-fake-ui-for-media-stream", "--disable-blink-features=AutomationControlled"],
-        )
-        page = ctx.new_page()
-        print(f"Meeting khol raha hu: {url}")
-        page.goto(url, wait_until="domcontentloaded")
-        page.wait_for_timeout(4000)
-
-        # Naam bharo (guest join par)
+def _first_visible(page, selectors, timeout_ms=1500):
+    """Return the first visible locator matching any selector, else None."""
+    for selector in selectors:
         try:
-            name_input = page.locator('input[placeholder*="name" i], input[aria-label*="name" i]').first
-            if name_input.is_visible(timeout=3000):
-                name_input.fill(AGENT_NAME)
+            loc = page.locator(selector).first
+            if loc.is_visible(timeout=timeout_ms):
+                return loc
         except Exception:
-            pass
+            continue
+    return None
 
-        # Mic/camera band karo, phir Join dabao
-        for label in ["Turn off microphone", "Turn off camera"]:
+
+def _button(page, name_pattern, timeout_ms=1500):
+    try:
+        btn = page.get_by_role("button", name=re.compile(name_pattern, re.I)).first
+        if btn.is_visible(timeout=timeout_ms):
+            return btn
+    except Exception:
+        pass
+    return None
+
+
+def ensure_devices_off(page, stage):
+    """
+    Turn microphone and camera off and verify via aria-labels.
+
+    In Google Meet the toggle button is labelled with the action it will
+    perform: "Turn off microphone" means the mic is currently ON, and
+    "Turn on microphone" means it is already OFF. If a device is found on
+    and cannot be turned off, raise instead of joining - joining with a
+    live mic on the same PC is exactly what causes echo.
+    """
+    for device in ("microphone", "camera"):
+        verified_off = False
+        found_on = False
+        for _attempt in range(4):
+            if _button(page, rf"turn on {device}", timeout_ms=800):
+                verified_off = True
+                break
+            off_btn = _button(page, rf"turn off {device}", timeout_ms=800)
+            if off_btn is None:
+                break  # No toggle visible (blocked / not rendered yet).
+            found_on = True
             try:
-                btn = page.get_by_role("button", name=re.compile(label, re.I)).first
-                if btn.is_visible(timeout=2000):
-                    btn.click()
+                off_btn.click(timeout=3000)
             except Exception:
                 pass
-        joined = False
-        for label in ["Join now", "Ask to join", "Join"]:
-            try:
-                btn = page.get_by_role("button", name=re.compile(rf"^{label}$", re.I)).first
-                if btn.is_visible(timeout=3000):
-                    btn.click()
-                    joined = True
-                    print(f"'{label}' dabaa diya. Host approve kare to agent andar chala jayega.")
-                    break
-            except Exception:
-                continue
-        if not joined:
-            print("Join button nahi mila — browser me khud dekh lo, shayad login chahiye.")
-            print("Pehle chalao: python meet_bot.py --login")
+            page.wait_for_timeout(600)
+        if verified_off:
+            print(f"{device.capitalize()} is OFF ({stage}, verified).")
+        elif found_on:
+            raise RuntimeError(
+                f"Could not turn the {device} off ({stage}). "
+                "Not joining, to avoid echo. Check the agent window and retry.")
+        else:
+            # No toggle found: permissions are denied and the device is a
+            # fake one, so nothing real can be captured. Say so plainly.
+            print(f"{device.capitalize()} toggle not visible ({stage}); "
+                  "permission is denied and only a fake device exists, "
+                  "so no real audio/video can be sent.")
 
-        page.wait_for_timeout(6000)
 
-        # Captions ON karo
+def fill_name(page):
+    for _attempt in range(3):
+        name_input = _first_visible(page, [
+            'input[placeholder*="name" i]',
+            'input[aria-label*="name" i]',
+            'input[type="text"]',
+        ], timeout_ms=2000)
+        if name_input is None:
+            return
         try:
-            cc = page.get_by_role("button", name=re.compile(r"captions", re.I)).first
-            if cc.is_visible(timeout=3000):
-                cc.click()
-                print("Captions ON kar diye.")
+            name_input.fill(AGENT_NAME)
+            print(f"Name set to '{AGENT_NAME}'.")
+            return
         except Exception:
-            print("Captions button nahi mila — meeting me khud CC on kar dena,")
-            print("warna transcript khaali rahega.")
+            page.wait_for_timeout(1000)
 
-        page.evaluate(CAPTION_HOOK)
-        print("\nAgent meeting me hai aur sun raha hai.")
-        print("Meeting khatm ho jaye to yahan Ctrl+C dabao — transcript aur MOM ban jayega.\n")
 
-        captions = []
+def click_join(page):
+    """Try the join buttons with retries. Returns True if one was clicked."""
+    for _attempt in range(6):
+        if _button(page, r"leave (call|meeting)", timeout_ms=500):
+            return True  # Already inside.
+        for label in (r"^join now$", r"^ask to join$", r"^join$", r"join now", r"ask to join"):
+            btn = _button(page, label, timeout_ms=1200)
+            if btn is not None:
+                try:
+                    btn.click(timeout=3000)
+                    print("Clicked Join. If the host must approve, please "
+                          f"admit '{AGENT_NAME}' in Google Meet.")
+                    return True
+                except Exception:
+                    continue
+        page.wait_for_timeout(2000)
+    return False
+
+
+def wait_until_in_meeting(page, timeout_sec):
+    """
+    Wait through the lobby until admitted. In-meeting is detected by the
+    Leave button (captions button as a secondary signal). Returns True if
+    inside, False on denial/timeout/stop.
+    """
+    deadline = time.time() + timeout_sec
+    last_notice = 0.0
+    while time.time() < deadline and not _stop_requested:
+        if _button(page, r"leave (call|meeting)", timeout_ms=800):
+            print("Agent is in the meeting.")
+            return True
         try:
-            while True:
-                page.wait_for_timeout(5000)
-                captions = page.evaluate("() => window.__captions || []")
-                print(f"\rAb tak {len(captions)} caption lines save hui...", end="", flush=True)
-                # Meeting khatm hone ki nishani: 'You left the meeting' / rejoin screen
-                body = page.inner_text("body")[:2000].lower()
-                if "you left the meeting" in body or "return to home screen" in body:
-                    print("\nMeeting khatm ho gayi lagti hai.")
-                    break
-        except KeyboardInterrupt:
-            print("\nRoka gaya. Transcript save kar raha hu...")
+            body = page.inner_text("body", timeout=3000)[:3000].lower()
+        except Exception:
+            body = ""
+        if any(s in body for s in ("you can't join", "you cannot join",
+                                   "denied your request", "request was denied",
+                                   "meeting has ended", "you left the meeting")):
+            print("The agent could not enter the meeting (denied, ended, or "
+                  "not allowed). Check that the host admits "
+                  f"'{AGENT_NAME}' and that the link is correct.")
+            return False
+        if time.time() - last_notice >= 15:
+            last_notice = time.time()
+            if "asking to join" in body or "waiting" in body:
+                print("Waiting to be admitted by the host...")
+            else:
+                print("Waiting to enter the meeting...")
+        page.wait_for_timeout(2000)
+    if _stop_requested:
+        print("Stopped while waiting to enter the meeting.")
+    else:
+        print(f"Timed out after {timeout_sec}s waiting to be admitted. "
+              "The host may not have admitted the agent.")
+    return False
+
+
+def turn_captions_on(page):
+    """Turn captions on with retries; verify via the toggle's aria-label."""
+    for _attempt in range(6):
+        if _button(page, r"turn off captions", timeout_ms=800):
+            print("Captions are ON (verified).")
+            return True
+        btn = _button(page, r"turn on captions|captions", timeout_ms=1200)
+        if btn is not None:
             try:
-                captions = page.evaluate("() => window.__captions || []")
+                btn.click(timeout=3000)
+            except Exception:
+                pass
+            page.wait_for_timeout(1200)
+            continue
+        page.wait_for_timeout(2000)
+    print("Warning: could not confirm captions are ON. The transcript may "
+          "stay empty. In the agent window, click the CC (captions) button.")
+    return False
+
+
+def inject_caption_hook(page):
+    try:
+        page.evaluate(CAPTION_HOOK)
+        return True
+    except Exception:
+        return False
+
+
+def _merge_captions(collected, fresh):
+    """Append new caption lines, dropping exact duplicates, keeping order."""
+    seen = {(c.get("speaker", ""), c.get("text", "")) for c in collected}
+    for c in fresh or []:
+        key = (c.get("speaker", ""), c.get("text", ""))
+        if key[1] and key not in seen:
+            seen.add(key)
+            collected.append({"speaker": key[0], "text": key[1]})
+
+
+def build_mom_markdown(transcript, title, date_str=""):
+    """
+    Generate MOM markdown. The real implementation is agent.make_mom()
+    (returns a MinutesOfMeeting) + agent.mom_to_markdown(); there is no
+    'mom' module. Any failure falls back to a plain, honest document so
+    the transcript is never lost.
+    """
+    if not transcript.strip():
+        return (f"# Minutes of Meeting - {title}\n\n"
+                "No captions were captured, so minutes could not be "
+                "generated. Check that the agent was admitted and that "
+                "captions were turned on.\n")
+    try:
+        try:
+            from agent import make_mom, mom_to_markdown
+        except ImportError as agent_exc:
+            try:
+                from mom import make_mom, mom_to_markdown  # legacy layout
+            except ImportError:
+                raise RuntimeError(
+                    f"could not import the MOM generator from agent.py "
+                    f"({agent_exc}). Install the requirements: "
+                    "pip install -r requirements.txt") from agent_exc
+        mom = make_mom(transcript, title=title)
+        if isinstance(mom, str):
+            return mom
+        return mom_to_markdown(mom, date_str=date_str)
+    except Exception as exc:
+        print(f"Warning: MOM generation failed ({exc}). "
+              "Saving the transcript with a fallback minutes file.")
+        return (f"# Minutes of Meeting - {title}\n\n"
+                f"Automatic minutes could not be generated: {exc}\n\n"
+                "The full transcript is saved next to this file and can be "
+                "used to generate minutes later.\n")
+
+
+def join_meeting(url, headless=None):
+    global _stop_requested
+    _stop_requested = False
+    os.makedirs(MEETINGS_DIR, exist_ok=True)
+    stamp = datetime.now().strftime("%Y-%m-%d_%H%M")
+    if headless is None:
+        headless = headless_from_env()
+    join_timeout = int(os.environ.get("MEET_JOIN_TIMEOUT_SEC", "300"))
+
+    for sig in (signal.SIGINT, getattr(signal, "SIGTERM", None)):
+        if sig is not None:
+            try:
+                signal.signal(sig, _request_stop)
+            except (ValueError, OSError):
+                pass  # Not the main thread; Ctrl+C handling still applies.
+
+    sync_playwright = _sync_playwright()
+    captions = []
+    with sync_playwright() as p:
+        ctx = p.chromium.launch_persistent_context(PROFILE_DIR,
+                                                   **launch_kwargs(headless))
+        try:
+            page = ctx.new_page()
+            print(f"Opening meeting: {url}")
+            print("Agent window is muted and uses a fake microphone/camera, "
+                  "so it cannot echo.")
+            if headless:
+                print("Headless mode is ON (default, no window opens). Note: captions "
+                      "and guest joining may need headed mode; if the "
+                      "transcript stays empty, set MEET_HEADLESS=0 for a visible debug window.")
+            last_error = None
+            for attempt in range(3):
+                try:
+                    page.goto(url, wait_until="domcontentloaded", timeout=60000)
+                    last_error = None
+                    break
+                except Exception as exc:  # network hiccup: retry the load
+                    last_error = exc
+                    print(f"Page load attempt {attempt + 1} failed, retrying...")
+                    page.wait_for_timeout(3000)
+            if last_error is not None:
+                raise RuntimeError(f"Could not open the meeting page: {last_error}")
+            page.wait_for_timeout(4000)
+
+            fill_name(page)
+            ensure_devices_off(page, stage="before joining")
+
+            if not click_join(page):
+                print("Join button not found. The agent may need a saved "
+                      "Google login: run 'python meet_bot.py --login' first.")
+                return None, None
+
+            if not wait_until_in_meeting(page, join_timeout):
+                return None, None
+
+            # Controls change after joining; verify mic/camera again inside.
+            ensure_devices_off(page, stage="inside the meeting")
+            turn_captions_on(page)
+            inject_caption_hook(page)
+            print("Agent is in the meeting and listening. "
+                  "Captions are being saved as transcript.")
+            print("Press Ctrl+C (or Stop in the dashboard) when the meeting "
+                  "ends; transcript and minutes will be saved.")
+
+            last_count = -1
+            while not _stop_requested:
+                page.wait_for_timeout(3000)
+                try:
+                    fresh = page.evaluate("() => window.__captions || null")
+                except Exception:
+                    fresh = None
+                if fresh is None:
+                    # Page navigated/reloaded and the hook is gone.
+                    if inject_caption_hook(page):
+                        print("Caption reader re-attached.")
+                    continue
+                _merge_captions(captions, fresh)
+                if len(captions) != last_count:
+                    last_count = len(captions)
+                    print(f"Caption lines saved so far: {last_count}")
+                try:
+                    body = page.inner_text("body", timeout=3000)[:2000].lower()
+                except Exception:
+                    body = ""
+                if ("you left the meeting" in body
+                        or "return to home screen" in body
+                        or "meeting has ended" in body):
+                    print("Meeting has ended.")
+                    break
+                if not _button(page, r"leave (call|meeting)", timeout_ms=500):
+                    # Possibly removed or dropped; give it one re-check.
+                    page.wait_for_timeout(3000)
+                    if not _button(page, r"leave (call|meeting)", timeout_ms=500):
+                        print("Agent is no longer in the meeting.")
+                        break
+            # Final drain before closing.
+            try:
+                _merge_captions(captions,
+                                page.evaluate("() => window.__captions || []"))
             except Exception:
                 pass
         finally:
-            ctx.close()
+            try:
+                ctx.close()
+            except Exception:
+                pass
 
-    # Transcript save karo
-    from romanize import romanize
+    try:
+        from romanize import romanize
+    except ImportError:
+        def romanize(text):
+            return text
     lines = []
     for c in captions:
-        c = dict(c); c["text"] = romanize(c["text"])  # Hindi/Urdu -> Roman Hinglish
         who = c.get("speaker") or "Speaker"
-        lines.append(f"{who}: {c['text']}")
+        lines.append(f"{who}: {romanize(c['text'])}")  # Hindi/Urdu -> Roman
     transcript = "\n".join(lines)
     tpath = os.path.join(MEETINGS_DIR, f"{stamp}_transcript.txt")
     with open(tpath, "w", encoding="utf-8") as f:
         f.write(transcript)
-    print(f"Transcript save: {tpath} ({len(lines)} lines)")
+    print(f"Transcript saved: {tpath} ({len(lines)} lines)")
 
-    # MOM banao
-    from mom import make_mom
-    mom = make_mom(transcript, title=f"Google Meet {stamp}")
+    print("Preparing minutes of meeting...")
+    mom = build_mom_markdown(transcript, title=f"Google Meet {stamp}",
+                             date_str=datetime.now().strftime("%d %B %Y"))
     mpath = os.path.join(MEETINGS_DIR, f"{stamp}_MOM.md")
     with open(mpath, "w", encoding="utf-8") as f:
         f.write(mom)
-    print(f"MOM save: {mpath}\n")
+    print(f"Minutes saved: {mpath}")
     print(mom)
     return tpath, mpath
 
 
 if __name__ == "__main__":
-    ap = argparse.ArgumentParser(description="MeetMinutes Live — Google Meet agent")
+    ap = argparse.ArgumentParser(description="MeetMinutes Agent - Google Meet bot")
     ap.add_argument("url", nargs="?", help="Google Meet link")
-    ap.add_argument("--login", action="store_true", help="Pehli baar Google login save karo")
+    ap.add_argument("--login", action="store_true",
+                    help="Save a Google login for the agent (first time only)")
+    ap.add_argument("--headless", action="store_true",
+                    help="Run Chromium headless (same as MEET_HEADLESS=1); "
+                         "captions may need headed mode")
     args = ap.parse_args()
     if args.login:
         login()
     elif args.url:
-        join_meeting(args.url)
+        join_meeting(args.url, headless=True if args.headless else None)
     else:
         ap.print_help()
         sys.exit(1)
