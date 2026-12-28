@@ -95,7 +95,9 @@ class Handler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         if self.path in ("/", "/index.html", "/dashboard.html"):
-            path = os.path.join(BASE, "dashboard.html")
+            path = os.path.join(BASE, "..", "web", "index.html")
+            if not os.path.exists(path):
+                path = os.path.join(BASE, "dashboard.html")
             body = open(path, "rb").read()
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
