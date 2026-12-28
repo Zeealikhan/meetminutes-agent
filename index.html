@@ -171,7 +171,8 @@ button:focus-visible,.btn:focus-visible,.cta:focus-visible,a:focus-visible{outli
 <section class="panel"><div class="phead"><h3>Live transcript</h3><span class="pill" id="statusPill">Waiting to join</span></div>
 <div id="transcript"><div class="empty">Paste a Meet link above and send the agent,<br>or press <b>Run demo meeting</b> to see it work.</div></div>
 <div class="row"><button class="btn green" id="demoBtn">▶ Run demo meeting</button>
-<button class="btn ghost" id="endBtn" disabled>End meeting &amp; create minutes</button></div></section>
+<button class="btn ghost" id="endBtn" disabled>End meeting &amp; create minutes</button>
+<button class="btn ghost" id="resetBtn" title="Use if the agent looks stuck">Reset agent</button></div></section>
 <section class="panel"><div class="phead"><h3>Minutes of Meeting</h3><span class="pill done" id="momPill" style="display:none">Ready</span></div>
 <div id="mom"><p style="color:var(--mut);line-height:1.75">When the meeting ends, the minutes will appear here: what was decided, who owns each task, the deadline for every action item, and when you meet next.</p></div>
 <div class="row"><button class="btn ghost" id="copyBtn">Copy minutes</button>
@@ -278,14 +279,19 @@ async function pollStatus(){try{const r=await fetch('/api/status');const st=awai
   $('transcript').innerHTML='';lines.forEach(l=>renderLine(l.who,l.text,''));}
  if(st.mom){$('mom').innerHTML='<pre style="white-space:pre-wrap;font-family:inherit;margin:0">'+st.mom.replace(/</g,'&lt;')+'</pre>';
   $('momPill').style.display='';lastMOM=st.mom;}
- if(st.status=='done'||st.status=='error'){clearInterval(pollTimer);$('endBtn').disabled=true;$('demoBtn').disabled=false;}
+ $('resetBtn').disabled=!(st.status=='joining'||st.status=='live'||st.status=='error');
+ if(st.status=='done'||st.status=='error'||st.status=='idle'){clearInterval(pollTimer);$('endBtn').disabled=true;$('demoBtn').disabled=false;}
 }catch(e){}}
+$('resetBtn').onclick=async()=>{try{const r=await fetch('/api/reset',{method:'POST'});const d=await r.json();
+ clearInterval(pollTimer);setStatus(d.message||'Agent reset.','');$('endBtn').disabled=true;$('demoBtn').disabled=false;$('resetBtn').disabled=true;
+ }catch(e){alert('Agent server is not connected here.');}};
+pollStatus();
 $('joinBtn').onclick=async()=>{const link=$('meetLink').value.trim();
  if(!/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/.test(link)){alert('Please paste a valid Google Meet link, for example meet.google.com/abc-defg-hij');return;}
  setStatus('Sending agent to the meeting…','livep');
  try{const r=await fetch('/api/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({link})});
-  const d=await r.json();if(!d.ok){setStatus(d.message,'');alert(d.message);return;}
-  $('endBtn').disabled=false;clearInterval(pollTimer);pollTimer=setInterval(pollStatus,3000);pollStatus();
+  const d=await r.json();if(!d.ok){setStatus(d.message,'');$('resetBtn').disabled=false;alert(d.message);return;}
+  $('endBtn').disabled=false;$('resetBtn').disabled=false;clearInterval(pollTimer);pollTimer=setInterval(pollStatus,3000);pollStatus();
  }catch(e){setStatus('Agent server is not connected here','');
   alert('The agent server is not connected on this public page yet.\n\nSend the Meet link to Zeeshan and the agent will join, or run the agent server (python agent/server.py) and open http://localhost:8765');}};
 function savePDF(title,body,filename){const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',format:'a4'});
