@@ -20,6 +20,8 @@ import re
 import subprocess
 import sys
 import threading
+import time
+from urllib.parse import unquote, urlparse
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 BASE = os.path.dirname(os.path.abspath(__file__))
@@ -29,7 +31,14 @@ PORT = 8765
 state = {"status": "idle", "message": "Waiting for a meeting link.",
          "transcript": "", "mom": "", "link": ""}
 proc = None
+agent_thread = None
+agent_started_at = None
 lock = threading.Lock()
+STATIC_ROOTS = [
+    os.path.normpath(os.path.join(BASE, "..")),          # repo root: index/login/admin.html
+    os.path.normpath(os.path.join(BASE, "..", "web")),   # local web/ layout
+    BASE,
+]
 
 
 def set_state(**kw):
@@ -37,8 +46,62 @@ def set_state(**kw):
         state.update(kw)
 
 
+def refresh_state():
+    """Clear a stale joining/live state when its worker thread has died."""
+    global proc, agent_thread, agent_started_at
+    with lock:
+        if state["status"] not in ("joining", "live"):
+            return dict(state)
+        thread_alive = agent_thread is not None and agent_thread.is_alive()
+        proc_alive = proc is not None and proc.poll() is None
+        # A live worker may briefly have no proc while it starts/finalises.
+        if thread_alive:
+            return dict(state)
+        # Thread is gone (or was never recorded): the agent cannot still be
+        # in the meeting, whatever the saved status says.
+        if proc_alive:
+            try:
+                proc.terminate()
+            except Exception:
+                pass
+        proc = None
+        agent_thread = None
+        agent_started_at = None
+        state.update(
+            status="idle",
+            message="Agent is ready. Paste a Meet link to send it to a meeting.",
+            link="",
+        )
+        return dict(state)
+
+
+def reset_agent():
+    """Force-reset stuck agent state, stopping its process if one remains."""
+    global proc, agent_thread, agent_started_at
+    with lock:
+        running_proc = proc
+        proc = None
+        agent_thread = None
+        agent_started_at = None
+        state.update(
+            status="idle",
+            message="Agent reset. Paste a Meet link to send it to a meeting.",
+            transcript="", mom="", link="",
+        )
+    if running_proc is not None and running_proc.poll() is None:
+        try:
+            running_proc.terminate()
+            running_proc.wait(timeout=5)
+        except Exception:
+            try:
+                running_proc.kill()
+            except Exception:
+                pass
+    return refresh_state()
+
+
 def run_agent(link):
-    global proc
+    global proc, agent_thread, agent_started_at
     set_state(status="joining",
               message="Agent is joining the meeting. If the host must approve, "
                       "please admit “MeetMinutes Agent” in Google Meet.",
@@ -79,6 +142,15 @@ def run_agent(link):
                       transcript="", mom=mom)
     except Exception as e:
         set_state(status="error", message=f"Agent failed to start: {e}")
+    finally:
+        with lock:
+            # Only clear refs belonging to this run; a reset/new run may
+            # already have replaced them.
+            if agent_thread is threading.current_thread():
+                agent_thread = None
+                agent_started_at = None
+            if proc is not None and proc.poll() is not None:
+                proc = None
 
 
 class Handler(BaseHTTPRequestHandler):
@@ -93,23 +165,39 @@ class Handler(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(body)
 
+    def send_html_file(self, filename):
+        # Only a plain .html basename is served, from repo root or web/.
+        filename = os.path.basename(unquote(filename))
+        if not filename.lower().endswith(".html"):
+            self.send_json({"error": "not found"}, 404)
+            return
+        for root in STATIC_ROOTS:
+            path = os.path.join(root, filename)
+            if os.path.isfile(path):
+                with open(path, "rb") as f:
+                    body = f.read()
+                self.send_response(200)
+                self.send_header("Content-Type", "text/html; charset=utf-8")
+                self.send_header("Content-Length", str(len(body)))
+                self.send_header("Cache-Control", "no-store")
+                self.end_headers()
+                self.wfile.write(body)
+                return
+        self.send_json({"error": f"{filename} not found"}, 404)
+
     def do_GET(self):
-        if self.path in ("/", "/index.html", "/dashboard.html"):
-            path = os.path.join(BASE, "..", "index.html")
-            if not os.path.exists(path):
-                path = os.path.join(BASE, "..", "web", "index.html")
-            if not os.path.exists(path):
-                path = os.path.join(BASE, "dashboard.html")
-            body = open(path, "rb").read()
-            self.send_response(200)
-            self.send_header("Content-Type", "text/html; charset=utf-8")
-            self.send_header("Content-Length", str(len(body)))
-            self.end_headers()
-            self.wfile.write(body)
-        elif self.path == "/api/status":
-            with lock:
-                self.send_json(dict(state))
-        elif self.path == "/api/meetings":
+        route = urlparse(self.path).path
+        if route in ("/", "/index.html", "/dashboard.html"):
+            self.send_html_file("index.html")
+        elif route.lower().endswith(".html"):
+            # login.html, admin.html and any other page beside index.html.
+            self.send_html_file(route)
+        elif route == "/api/status":
+            current = refresh_state()
+            current["agent_running"] = bool(
+                agent_thread is not None and agent_thread.is_alive())
+            self.send_json(current)
+        elif route == "/api/meetings":
             items = []
             if os.path.isdir(MEETINGS_DIR):
                 for f in sorted(os.listdir(MEETINGS_DIR), reverse=True):
@@ -120,29 +208,50 @@ class Handler(BaseHTTPRequestHandler):
             self.send_json({"error": "not found"}, 404)
 
     def do_POST(self):
+        global proc, agent_thread, agent_started_at
         length = int(self.headers.get("Content-Length") or 0)
         raw = self.rfile.read(length) if length else b"{}"
         try:
             data = json.loads(raw or b"{}")
         except Exception:
             data = {}
-        if self.path == "/api/join":
+        route = urlparse(self.path).path
+        if route == "/api/join":
             link = (data.get("link") or "").strip()
             if not re.search(r"meet\.google\.com/[a-z]{3}-[a-z]{4}-[a-z]{3}", link):
                 self.send_json({"ok": False,
                                 "message": "Please paste a valid Google Meet link, "
                                            "for example meet.google.com/abc-defg-hij"}, 400)
                 return
+            refresh_state()  # never block on a dead worker's stale state
             with lock:
-                busy = state["status"] in ("joining", "live")
+                busy = state["status"] in ("joining", "live") and (
+                    agent_thread is not None and agent_thread.is_alive())
+                if not busy:
+                    # Claim the slot before starting so status is truthful
+                    # and a second click cannot race in.
+                    agent_thread = threading.Thread(
+                        target=run_agent, args=(link,), daemon=True)
+                    agent_started_at = time.time()
+                    state.update(status="joining",
+                                 message="Agent is joining the meeting.",
+                                 transcript="", mom="", link=link)
+                    thread_to_start = agent_thread
+                else:
+                    thread_to_start = None
             if busy:
                 self.send_json({"ok": False,
-                                "message": "Agent is already in a meeting."}, 409)
+                                "message": "Agent is already in a meeting. "
+                                           "Use Reset agent if it is stuck."}, 409)
                 return
-            threading.Thread(target=run_agent, args=(link,), daemon=True).start()
+            thread_to_start.start()
             self.send_json({"ok": True, "message": "Agent is joining the meeting."})
-        elif self.path == "/api/stop":
-            global proc
+        elif route == "/api/reset":
+            current = reset_agent()
+            self.send_json({"ok": True, "message": current["message"],
+                            "status": current["status"]})
+        elif route == "/api/stop":
+            refresh_state()
             if proc and proc.poll() is None:
                 proc.terminate()
                 set_state(status="done", message="Meeting stopped. Minutes are being prepared.")
