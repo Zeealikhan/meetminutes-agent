@@ -1,162 +1,314 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <title>MeetMinutes Admin Panel</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<meta name="description" content="MeetMinutes admin panel — send the agent to a Google Meet, review meetings, clients and settings.">
+<script>(function(){try{var s=localStorage.getItem('mm-theme');var d=window.matchMedia('(prefers-color-scheme: dark)').matches;document.documentElement.dataset.theme=s||(d?'dark':'light');}catch(e){document.documentElement.dataset.theme='light';}})();</script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 <style>
-:root{--bg:#f8fafc;--card:#fff;--ink:#141a2e;--mut:#5c657d;--line:#e3e7f0;--acc:#2456e6;--grn:#067647;--red:#d92d20;--soft:#eef3ff}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,sans-serif}
-.layout{display:grid;grid-template-columns:230px 1fr;min-height:100vh}
-@media(max-width:820px){.layout{grid-template-columns:1fr}.side{display:none}}
-.side{background:#0f172a;color:#cbd5e1;padding:24px 18px}
-.logo{color:#fff;font-weight:800;font-size:20px;margin-bottom:6px}.logo span{color:#7ea2ff}
-.side small{color:#8b96bd}
-.side nav{margin-top:26px;display:flex;flex-direction:column;gap:4px}
-.side a{color:#cbd5e1;text-decoration:none;padding:11px 13px;border-radius:10px;font-weight:600;font-size:14.5px;cursor:pointer}
-.side a.on,.side a:hover{background:#1d2752;color:#fff}
-main{padding:28px;max-width:1150px;width:100%}
-h1{font-size:27px;margin:0 0 4px;letter-spacing:-.02em}.sub{color:var(--mut);margin:0 0 24px}
-.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:15px;margin-bottom:20px}
-.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:19px}
-.stat b{font-size:29px;display:block;letter-spacing:-.02em}.stat span{color:var(--mut);font-size:13.5px}
-.stat .up{color:var(--grn);font-weight:700;font-size:13px}
-.panel{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:20px}
-.panel h2{margin:0 0 4px;font-size:18px}.panel p{color:var(--mut);margin:0 0 16px;font-size:14.5px;line-height:1.6}
-table{width:100%;border-collapse:collapse;font-size:14.5px}
-th{text-align:left;color:var(--mut);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em;padding:9px 10px;border-bottom:1px solid var(--line)}
-td{padding:12px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-.pill{font-size:12px;font-weight:700;padding:4px 10px;border-radius:99px;background:var(--soft);color:var(--acc);white-space:nowrap}
-.pill.done{background:#e6f7ef;color:var(--grn)}.pill.live{background:#ffe9e9;color:var(--red)}
-.pill.trial{background:#fff4e0;color:#b54708}
-.btn{background:var(--acc);color:#fff;border:0;border-radius:11px;padding:11px 19px;font-weight:700;cursor:pointer;font-size:14.5px}
-.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
-.btn.small{padding:7px 13px;font-size:13px}
-input,select{border:1px solid var(--line);border-radius:11px;padding:11px 13px;font-size:15px;outline:0;background:#fff}
+:root{
+  --ink:#0f172a;--ink-2:#334155;--mut:#64748b;--line:#e2e8f0;--bg:#f8fafc;
+  --surface:#ffffff;--surface-2:#f1f5f9;--acc:#2563eb;--acc-dark:#1d4ed8;
+  --acc-soft:#eff6ff;--green:#059669;--green-soft:#ecfdf5;--red:#dc2626;--red-soft:#fef2f2;
+  --amber:#b45309;--amber-soft:#fffbeb;
+  --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.05);
+  --shadow-md:0 2px 4px rgba(15,23,42,.05),0 20px 44px rgba(15,23,42,.10);
+}
+html[data-theme="dark"]{
+  --ink:#f1f5f9;--ink-2:#cbd5e1;--mut:#94a3b8;--line:#263449;--bg:#0b1220;
+  --surface:#111c2e;--surface-2:#16233a;--acc:#3b82f6;--acc-dark:#60a5fa;
+  --acc-soft:#172554;--green:#34d399;--green-soft:#052e22;--red:#f87171;--red-soft:#3a1414;
+  --amber:#fbbf24;--amber-soft:#33270a;
+  --shadow-sm:0 1px 2px rgba(0,0,0,.35),0 8px 24px rgba(0,0,0,.30);
+  --shadow-md:0 2px 4px rgba(0,0,0,.4),0 20px 44px rgba(0,0,0,.45);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Inter,system-ui,-apple-system,sans-serif;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button,input,select{font-family:inherit}
+:focus-visible{outline:3px solid #93c5fd;outline-offset:2px;border-radius:6px}
+
+.layout{display:grid;grid-template-columns:248px minmax(0,1fr);min-height:100vh}
+
+/* Sidebar */
+.side{background:#0f172a;color:#cbd5e1;padding:28px 18px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh}
+.logo{color:#fff;font-weight:800;font-size:21px;letter-spacing:-.03em;text-decoration:none}
+.logo span{color:#60a5fa}
+.side small{color:#94a3b8;font-size:13px;margin-bottom:22px}
+.side nav{display:flex;flex-direction:column;gap:4px}
+.side a{color:#cbd5e1;text-decoration:none;padding:11px 14px;border-radius:11px;font-weight:600;font-size:14.5px;cursor:pointer;transition:background .18s,color .18s}
+.side a.on,.side a:hover{background:#1e293b;color:#fff}
+.side .spacer{flex:1}
+.side .foot{color:#64748b;font-size:12.5px;line-height:1.6;padding:0 6px}
+
+/* Main */
+main{padding:30px 34px 56px;max-width:1180px;width:100%;min-width:0;margin:0 auto}
+.topbar{display:flex;align-items:center;gap:12px;margin-bottom:30px}
+.topbar .crumb{color:var(--mut);font-size:13.5px;font-weight:600;letter-spacing:.04em;text-transform:uppercase}
+.topbar .actions{margin-left:auto;display:flex;align-items:center;gap:10px}
+#themeBtn{background:var(--surface);border:1px solid var(--line);border-radius:11px;width:42px;height:42px;cursor:pointer;font-size:16px;color:var(--ink);display:grid;place-items:center}
+.auth-link{background:var(--surface);border:1px solid var(--line);color:var(--ink);padding:11px 17px;border-radius:11px;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap;transition:background .18s,transform .18s}
+.auth-link:hover{background:var(--surface-2);transform:translateY(-1px)}
+
+h1{font-size:30px;margin:0 0 6px;letter-spacing:-.03em;font-weight:800}
+.sub{color:var(--mut);margin:0 0 28px;line-height:1.65;max-width:720px}
+
+/* Stats */
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(210px,100%),1fr));gap:16px;margin-bottom:22px}
+.stat{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:22px;box-shadow:var(--shadow-sm);min-width:0;transition:transform .22s ease,box-shadow .22s ease}
+.stat:hover{transform:translateY(-3px);box-shadow:var(--shadow-md)}
+.stat b{font-size:32px;display:block;letter-spacing:-.03em;line-height:1.1}
+.stat span{color:var(--mut);font-size:13.5px;line-height:1.55}
+.stat .up{color:var(--green);font-weight:700;font-size:13px}
+
+/* Panels + tables */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:20px;padding:26px;margin-bottom:22px;box-shadow:var(--shadow-sm);min-width:0}
+.panel h2{margin:0 0 6px;font-size:18px;letter-spacing:-.01em}
+.panel p{color:var(--mut);margin:0 0 18px;font-size:14.5px;line-height:1.65}
+.table-wrap{overflow-x:auto;margin:0 -6px;padding:0 6px}
+table{width:100%;border-collapse:collapse;font-size:14.5px;min-width:560px}
+th{text-align:left;color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.07em;padding:10px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:14px 10px;border-bottom:1px solid var(--line);vertical-align:top;color:var(--ink-2)}
+td b{color:var(--ink)}
+tr:last-child td{border-bottom:0}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:5px 11px;border-radius:99px;background:var(--acc-soft);color:var(--acc);white-space:nowrap}
+.pill.done{background:var(--green-soft);color:var(--green)}
+.pill.live{background:var(--red-soft);color:var(--red)}
+.pill.trial{background:var(--amber-soft);color:var(--amber)}
+
+/* Controls */
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;background:var(--acc);color:#fff;border:1px solid var(--acc);border-radius:12px;padding:12px 20px;font-weight:700;cursor:pointer;font-size:14.5px;white-space:nowrap;transition:transform .18s ease,box-shadow .18s ease,background .18s ease}
+.btn:hover{background:var(--acc-dark);transform:translateY(-2px);box-shadow:0 12px 26px rgba(37,99,235,.26)}
+.btn:active{transform:translateY(0) scale(.98);box-shadow:none}
+.btn.ghost{background:var(--surface);color:var(--ink);border-color:var(--line)}
+.btn.ghost:hover{background:var(--surface-2);box-shadow:var(--shadow-sm)}
+.btn.small{padding:8px 13px;font-size:13px;border-radius:10px;margin:2px 4px 2px 0}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none;box-shadow:none}
+input,select{border:1px solid var(--line);border-radius:12px;padding:12px 14px;font-size:15px;outline:0;background:var(--surface);color:var(--ink);min-width:0}
+input:focus,select:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(37,99,235,.16)}
 .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
-.row input{flex:1;min-width:230px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:20px}@media(max-width:900px){.grid2{grid-template-columns:1fr}}
-.toggle{display:flex;justify-content:space-between;align-items:center;padding:13px 0;border-bottom:1px solid var(--line)}
-.toggle:last-child{border:0}.toggle b{display:block}.toggle span{color:var(--mut);font-size:13.5px}
-.sw{width:48px;height:27px;border-radius:99px;background:#d5dbe8;position:relative;cursor:pointer;flex:none}
-.sw:after{content:'';position:absolute;width:21px;height:21px;border-radius:50%;background:#fff;top:3px;left:3px;transition:.2s;box-shadow:0 1px 4px #0003}
+.row input{flex:1;min-width:min(260px,100%)}
+.joinbar{background:var(--bg);border:1px solid var(--line);border-radius:16px;padding:8px;display:flex;gap:8px}
+.joinbar input{flex:1;border:0;background:transparent;box-shadow:none!important;padding:12px 14px}
+#joinMsg{margin:14px 0 0!important}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:22px}
+.toggle{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:15px 0;border-bottom:1px solid var(--line)}
+.toggle:last-child{border:0;padding-bottom:2px}
+.toggle b{display:block;font-size:14.5px}
+.toggle span{color:var(--mut);font-size:13.5px;line-height:1.55}
+.toggle input{width:190px;flex:none}
+.sw{width:48px;height:27px;border-radius:99px;background:var(--line);position:relative;cursor:pointer;flex:none;transition:background .2s}
+.sw:after{content:'';position:absolute;width:21px;height:21px;border-radius:50%;background:#fff;top:3px;left:3px;transition:left .2s;box-shadow:0 1px 4px rgba(0,0,0,.25)}
 .sw.on{background:var(--acc)}.sw.on:after{left:24px}
 .view{display:none}.view.on{display:block}
-.toast{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:13px 21px;border-radius:12px;font-weight:600;display:none;z-index:9}
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:14px 22px;border-radius:13px;font-weight:600;font-size:14.5px;display:none;z-index:60;box-shadow:var(--shadow-md);max-width:calc(100vw - 32px);text-align:center}
+html[data-theme="dark"] .toast{background:var(--surface);border:1px solid var(--line);color:var(--ink)}
+.status-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.status-line p{margin:0!important}
 
-html[data-theme="dark"]{--bg:#0a0f24;--card:#1e293b;--ink:#f1f5f9;--mut:#9aa6c7;--line:#26305a;--soft:#1a2650}
-html[data-theme="dark"] input,html[data-theme="dark"] select{background:#0f172a;color:var(--ink)}
-html[data-theme="dark"] .btn.ghost{background:#1e293b;color:var(--ink)}
-html[data-theme="dark"] .saved div{background:#0f172a}
-#themeBtn{position:fixed;top:18px;right:22px;z-index:20;background:var(--card);border:1px solid var(--line);
-border-radius:10px;padding:9px 13px;cursor:pointer;font-size:15px;color:var(--ink)}
-
-/* ---- Mobile responsive ---- */
+/* Responsive */
+@media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:820px){
- .side{display:block;padding:16px}
- .side nav{flex-direction:row;flex-wrap:wrap;margin-top:14px}
- .side a{padding:9px 12px;font-size:13.5px}
- main{padding:18px 14px}
- h1{font-size:23px}
- .stats{grid-template-columns:1fr 1fr}
- .panel{padding:16px;overflow-x:auto}
- table{min-width:560px}
- .row input,.row select{flex:1 1 100%}
- .row .btn{width:100%;padding:13px}
- .toggle{flex-wrap:wrap;gap:10px}
- #themeBtn{top:12px;right:12px}
+  .layout{grid-template-columns:minmax(0,1fr)}
+  .side{position:static;height:auto;padding:20px 16px 16px}
+  .side small{margin-bottom:14px}
+  .side nav{flex-direction:row;flex-wrap:wrap}
+  .side a{padding:9px 13px;font-size:13.5px}
+  .side .spacer,.side .foot{display:none}
+  main{padding:22px 16px 44px}
+  h1{font-size:25px}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .panel{padding:20px;border-radius:17px}
+  .joinbar{flex-direction:column;padding:10px}
+  .joinbar .btn{width:100%;padding:14px}
+  .row input,.row select{flex:1 1 100%}
+  .row .btn{width:100%;padding:13px}
+  .toggle{flex-wrap:wrap}
+  .toggle input{width:100%}
 }
-@media(max-width:460px){.stats{grid-template-columns:1fr}}
-body{overflow-x:hidden}
-
-/* ---- Button animations (standard, smooth) ---- */
-button,.btn,.cta{transition:transform .18s ease,box-shadow .18s ease,background .18s ease,opacity .18s ease}
-button:hover,.btn:hover,.cta:hover{transform:translateY(-2px);box-shadow:0 10px 24px #0f172a26}
-button:active,.btn:active,.cta:active{transform:translateY(0) scale(.98);box-shadow:none}
-button:focus-visible,.btn:focus-visible,.cta:focus-visible,a:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
-@media(max-width:640px){button,.btn,.cta{min-height:48px}}
-@media(prefers-reduced-motion:reduce){button,.btn,.cta{transition:none}button:hover,.btn:hover,.cta:hover{transform:none}}
-</style><script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script></head><body>
-<button id="themeBtn" title="Night mode">🌙</button><div class="layout">
+@media(max-width:460px){.stats{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:reduce){
+  .btn,.stat,.auth-link{transition:none}
+  .btn:hover,.stat:hover,.auth-link:hover{transform:none}
+}
+</style>
+</head>
+<body>
+<div class="layout">
 <aside class="side">
-<div class="logo">Meet<span>Minutes</span></div><small>Admin panel</small>
-<nav>
-<a class="on" data-v="overview">Overview</a>
-<a data-v="meetings">Meetings</a>
-<a data-v="clients">Clients</a>
-<a data-v="agent">Agent control</a>
-<a data-v="settings">Settings</a>
-<a href="index.html">← Public website</a>
-</nav>
+  <a class="logo" href="index.html">Meet<span>Minutes</span></a>
+  <small>Admin panel</small>
+  <nav>
+    <a class="on" data-v="overview">Overview</a>
+    <a data-v="meetings">Meetings</a>
+    <a data-v="clients">Clients</a>
+    <a data-v="agent">Agent control</a>
+    <a data-v="settings">Settings</a>
+    <a href="index.html">← Public website</a>
+  </nav>
+  <div class="spacer"></div>
+  <p class="foot">Captions transcript · Gemini minutes<br>Participants always see the agent.</p>
 </aside>
+
 <main>
+  <div class="topbar">
+    <span class="crumb">MeetMinutes · Admin</span>
+    <div class="actions">
+      <button id="themeBtn" type="button" title="Toggle dark mode" aria-label="Toggle dark mode">☾</button>
+      <a class="auth-link" data-auth href="login.html">Sign in</a>
+    </div>
+  </div>
+
 <section class="view on" id="v-overview">
-<h1>Overview</h1><p class="sub">Your meeting agent business at a glance.</p>
-<div class="stats">
-<div class="stat"><b id="stMeetings">1</b><span>Meetings completed</span><br><span class="up">▲ Live test passed</span></div>
-<div class="stat"><b id="stClients">3</b><span>Clients &amp; trials</span><br><span class="up">▲ 2 on free pilot</span></div>
-<div class="stat"><b>₹1,999</b><span>Monthly plan price</span><br><span>per client, unlimited meetings</span></div>
-<div class="stat"><b id="stRevenue">₹0</b><span>Revenue this month</span><br><span>First paying client is the goal</span></div>
-</div>
-<div class="panel"><h2>Send agent to a meeting</h2>
-<p>Paste a Google Meet link. The agent joins as “MeetMinutes Agent”, listens with captions on, and returns the transcript and minutes. Hindi and Urdu words are written in Roman script.</p>
-<div class="row"><input id="meetLink" placeholder="meet.google.com/xxx-xxxx-xxx">
-<button class="btn" id="joinBtn">Send agent</button></div>
-<p id="joinMsg" style="margin:13px 0 0"></p></div>
-<div class="panel"><h2>Recent meetings</h2><p>Latest transcripts and minutes generated by the agent.</p>
-<table><tr><th>Meeting</th><th>Participants</th><th>Date</th><th>Status</th><th></th></tr>
-<tbody id="recentBody"></tbody></table></div>
+  <h1 data-reveal>Overview</h1>
+  <p class="sub" data-reveal>Your meeting agent business at a glance.</p>
+  <div class="stats">
+    <div class="stat" data-reveal><b id="stMeetings">1</b><span>Meetings completed</span><br><span class="up">Live test passed</span></div>
+    <div class="stat" data-reveal><b id="stClients">3</b><span>Clients &amp; trials</span><br><span class="up">2 on free pilot</span></div>
+    <div class="stat" data-reveal><b>₹1,999</b><span>Monthly plan price</span><br><span>per client, unlimited meetings</span></div>
+    <div class="stat" data-reveal><b id="stRevenue">₹0</b><span>Revenue this month</span><br><span>First paying client is the goal</span></div>
+  </div>
+
+  <div class="panel" data-reveal>
+    <h2>Send agent to a meeting</h2>
+    <p>Paste a Google Meet link. The agent joins as “MeetMinutes Agent”, listens with captions on, and returns the transcript and minutes. Hindi and Urdu words are written in Roman script.</p>
+    <div class="joinbar">
+      <input id="meetLink" type="text" autocomplete="off" placeholder="meet.google.com/xxx-xxxx-xxx" aria-label="Google Meet link">
+      <button class="btn" id="joinBtn" type="button">Send agent</button>
+    </div>
+    <p id="joinMsg"></p>
+  </div>
+
+  <div class="panel" data-reveal>
+    <h2>Recent meetings</h2>
+    <p>Latest transcripts and minutes generated by the agent.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Meeting</th><th>Participants</th><th>Date</th><th>Status</th><th></th></tr>
+      <tbody id="recentBody"></tbody>
+    </table></div>
+  </div>
 </section>
 
 <section class="view" id="v-meetings">
-<h1>Meetings</h1><p class="sub">The last 10 meetings are kept here. Download the Minutes of Meeting and the full transcript as separate PDF files.</p>
-<div class="panel"><table><tr><th>Meeting</th><th>Participants</th><th>Date</th><th>Duration</th><th>Status</th><th></th></tr>
-<tbody id="allBody"></tbody></table></div>
+  <h1>Meetings</h1>
+  <p class="sub">The last 10 meetings are kept here. Download the Minutes of Meeting and the full transcript as separate PDF files.</p>
+  <div class="panel">
+    <div class="table-wrap"><table>
+      <tr><th>Meeting</th><th>Participants</th><th>Date</th><th>Duration</th><th>Status</th><th></th></tr>
+      <tbody id="allBody"></tbody>
+    </table></div>
+  </div>
 </section>
 
 <section class="view" id="v-clients">
-<h1>Clients</h1><p class="sub">Organisations using MeetMinutes for official meetings, their plan and pilot status.</p>
-<div class="panel"><div class="row" style="margin-bottom:16px">
-<input id="newClient" placeholder="New client name — e.g. ABC Pvt. Ltd.">
-<select id="newPlan"><option>Free pilot (7 days)</option><option>Team ₹1,999/mo</option></select>
-<button class="btn" id="addClient">Add client</button></div>
-<table><tr><th>Client</th><th>Plan</th><th>Meetings</th><th>Status</th><th></th></tr>
-<tbody id="clientBody"></tbody></table></div>
+  <h1>Clients</h1>
+  <p class="sub">Organisations using MeetMinutes for official meetings, their plan and pilot status.</p>
+  <div class="panel">
+    <div class="row" style="margin-bottom:18px">
+      <input id="newClient" type="text" placeholder="New client name — e.g. ABC Pvt. Ltd." aria-label="New client name">
+      <select id="newPlan" aria-label="Plan"><option>Free pilot (7 days)</option><option>Team ₹1,999/mo</option></select>
+      <button class="btn" id="addClient" type="button">Add client</button>
+    </div>
+    <div class="table-wrap"><table>
+      <tr><th>Client</th><th>Plan</th><th>Meetings</th><th>Status</th><th></th></tr>
+      <tbody id="clientBody"></tbody>
+    </table></div>
+  </div>
 </section>
 
 <section class="view" id="v-agent">
-<h1>Agent control</h1><p class="sub">How the agent behaves inside meetings.</p>
-<div class="grid2">
-<div class="panel"><h2>Agent identity</h2><p>What participants see when the agent joins.</p>
-<div class="toggle"><div><b>Display name</b><span>Shown in the participant list</span></div><input value="MeetMinutes Agent" style="width:190px"></div>
-<div class="toggle"><div><b>Microphone &amp; camera</b><span>Always off — the agent only listens</span></div><span class="pill done">Off</span></div>
-<div class="toggle"><div><b>Captions</b><span>Turned on automatically for the transcript</span></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
-<div class="toggle"><div><b>Announce in chat</b><span>Post “This meeting is being transcribed” on joining</span></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
-</div>
-<div class="panel"><h2>Delivery</h2><p>Where minutes go after every meeting.</p>
-<div class="toggle"><div><b>WhatsApp</b><span>Minutes sent to the owner on WhatsApp</span></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
-<div class="toggle"><div><b>Email</b><span>Minutes + full transcript as attachment</span></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
-<div class="toggle"><div><b>Language</b><span>Hindi, English and Hinglish understood</span></div><span class="pill">Auto</span></div>
-<div class="toggle"><div><b>AI summary</b><span>Better minutes with an AI model (₹5–20/meeting)</span></div><div class="sw" onclick="this.classList.toggle('on')"></div></div>
-</div></div>
+  <h1>Agent control</h1>
+  <p class="sub">How the agent behaves inside meetings, and how minutes are prepared and delivered.</p>
+
+  <div class="panel">
+    <h2>Agent status</h2>
+    <p>Live state of the agent server connected to this panel.</p>
+    <div class="status-line">
+      <span class="pill" id="adminStatusPill">Checking…</span>
+      <p id="adminStatus">Checking the agent server.</p>
+      <button class="btn ghost small" id="adminResetBtn" type="button" title="Use if the agent looks stuck">Reset agent</button>
+      <button class="btn ghost small" id="adminEndBtn" type="button">End meeting</button>
+    </div>
+  </div>
+
+  <div class="grid2">
+    <div class="panel">
+      <h2>Agent identity</h2>
+      <p>What participants see when the agent joins.</p>
+      <div class="toggle"><div><b>Display name</b><span>Shown in the participant list</span></div><input value="MeetMinutes Agent" aria-label="Agent display name"></div>
+      <div class="toggle"><div><b>Microphone &amp; camera</b><span>Always off — the agent only listens</span></div><span class="pill done">Off</span></div>
+      <div class="toggle"><div><b>Captions</b><span>Turned on automatically; the captions become the transcript</span></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="toggle"><div><b>Announce in chat</b><span>Post “This meeting is being transcribed” on joining</span></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+    </div>
+    <div class="panel">
+      <h2>Minutes &amp; delivery</h2>
+      <p>How minutes are written, and where they go after every meeting.</p>
+      <div class="toggle"><div><b>Gemini minutes</b><span>Formal minutes prepared from the captions transcript</span></div><span class="pill done">On</span></div>
+      <div class="toggle"><div><b>Email delivery</b><span>Minutes and transcript sent to members when email is configured</span></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="toggle"><div><b>PDF download</b><span>Minutes and full transcript as separate PDF files</span></div><span class="pill done">On</span></div>
+      <div class="toggle"><div><b>Language</b><span>English, Hindi and Urdu; Hindi and Urdu written in Roman script</span></div><span class="pill">Auto</span></div>
+    </div>
+  </div>
 </section>
 
 <section class="view" id="v-settings">
-<h1>Settings</h1><p class="sub">Pricing and business settings.</p>
-<div class="panel"><h2>Pricing</h2><p>Shown on the public website.</p>
-<table><tr><th>Plan</th><th>Price</th><th>Includes</th></tr>
-<tr><td><b>Free pilot</b></td><td>₹0 / 7 days</td><td>Unlimited meetings, transcript + minutes</td></tr>
-<tr><td><b>Team</b></td><td>₹1,999 / month</td><td>Unlimited meetings, WhatsApp + email delivery, searchable archive</td></tr>
-<tr><td><b>Setup</b></td><td>₹9,999 one-time</td><td>Calendar connection, custom minutes format</td></tr></table></div>
-<div class="panel"><h2>Owner</h2><p>Zeeshan Ali Khan · Rampur, India</p>
-<div class="row"><button class="btn ghost" onclick="toast('Settings saved')">Save settings</button></div></div>
+  <h1>Settings</h1>
+  <p class="sub">Pricing and business settings.</p>
+  <div class="panel">
+    <h2>Pricing</h2>
+    <p>Shown on the public website.</p>
+    <div class="table-wrap"><table>
+      <tr><th>Plan</th><th>Price</th><th>Includes</th></tr>
+      <tr><td><b>Free pilot</b></td><td>₹0 / 7 days</td><td>Unlimited meetings, transcript + minutes</td></tr>
+      <tr><td><b>Team</b></td><td>₹1,999 / month</td><td>Unlimited meetings, last 10 meetings saved, email delivery when configured</td></tr>
+      <tr><td><b>Setup</b></td><td>₹9,999 one-time</td><td>Agent configuration, custom minutes format, email configuration</td></tr>
+    </table></div>
+  </div>
+  <div class="panel">
+    <h2>Owner</h2>
+    <p>Zeeshan Ali Khan · Rampur, India</p>
+    <div class="row"><button class="btn ghost" type="button" onclick="toast('Settings saved')">Save settings</button></div>
+  </div>
 </section>
-</main></div>
+</main>
+</div>
 <div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/ScrollTrigger.min.js"></script>
+<script>
+(function(){
+  "use strict";
+  var btn=document.getElementById('themeBtn');
+  function paint(){btn.textContent=document.documentElement.dataset.theme==='dark'?'☀':'☾';}
+  paint();
+  btn.onclick=function(){
+    var next=document.documentElement.dataset.theme==='dark'?'light':'dark';
+    document.documentElement.dataset.theme=next;
+    try{localStorage.setItem('mm-theme',next);}catch(e){}
+    paint();
+  };
+  var reduced=window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if(reduced||typeof gsap==='undefined')return;
+  gsap.registerPlugin(ScrollTrigger);
+  gsap.from('[data-reveal]',{y:24,opacity:0,duration:.7,ease:'power3.out',stagger:.07,clearProps:'transform,opacity'});
+})();
+</script>
 <script>
 const $=id=>document.getElementById(id);
+function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2400);}
 document.querySelectorAll('.side a[data-v]').forEach(a=>a.onclick=()=>{
  document.querySelectorAll('.side a').forEach(x=>x.classList.remove('on'));a.classList.add('on');
  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
- $('v-'+a.dataset.v).classList.add('on');});
+ $('v-'+a.dataset.v).classList.add('on');
+ if(a.dataset.v==='agent')pollAdminStatus();
+ window.scrollTo({top:0,behavior:'smooth'});});
 const MEETINGS=[
 {title:'Print Application Demo',people:'Zeeshan Khan, Sahil, Malik',date:'26 Dec 2026, 1:21 AM',dur:'11 min',status:'Minutes ready'}];
 let CLIENTS=JSON.parse(localStorage.getItem('mm-clients')||'null')||[
@@ -164,17 +316,17 @@ let CLIENTS=JSON.parse(localStorage.getItem('mm-clients')||'null')||[
 {name:'Malik',plan:'Free pilot (7 days)',meetings:1,status:'Trial'},
 {name:'Demo organisation',plan:'Team ₹1,999/mo',meetings:0,status:'Lead'}];
 function renderMeetings(){
- const row=m=>`<tr><td><b>${m.title}</b></td><td>${m.people}</td><td>${m.date}</td><td><span class="pill done">${m.status}</span></td>
+ const row=m=>`<tr><td><b>${esc(m.title)}</b></td><td>${esc(m.people)}</td><td>${esc(m.date)}</td><td><span class="pill done">${esc(m.status)}</span></td>
  <td><button class="btn ghost small" onclick="toast('Transcript and minutes are in the meetings folder')">View</button></td></tr>`;
  $('recentBody').innerHTML=MEETINGS.map(row).join('');
- $('allBody').innerHTML=MEETINGS.map(m=>`<tr><td><b>${m.title}</b></td><td>${m.people}</td><td>${m.date}</td><td>${m.dur}</td>
- <td><span class="pill done">${m.status}</span></td>
+ $('allBody').innerHTML=MEETINGS.map(m=>`<tr><td><b>${esc(m.title)}</b></td><td>${esc(m.people)}</td><td>${esc(m.date)}</td><td>${esc(m.dur)}</td>
+ <td><span class="pill done">${esc(m.status)}</span></td>
  <td><button class="btn ghost small" onclick="dlPDF('mom')">MOM PDF</button>
  <button class="btn ghost small" onclick="dlPDF('transcript')">Transcript PDF</button></td></tr>`).join('');
  $('stMeetings').textContent=MEETINGS.length;}
 function renderClients(){
- $('clientBody').innerHTML=CLIENTS.map((c,i)=>`<tr><td><b>${c.name}</b></td><td>${c.plan}</td><td>${c.meetings}</td>
- <td><span class="pill ${c.status=='Active'?'done':c.status=='Trial'?'trial':''}">${c.status}</span></td>
+ $('clientBody').innerHTML=CLIENTS.map((c,i)=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.plan)}</td><td>${c.meetings}</td>
+ <td><span class="pill ${c.status=='Active'?'done':c.status=='Trial'?'trial':''}">${esc(c.status)}</span></td>
  <td><button class="btn ghost small" onclick="activate(${i})">${c.status=='Active'?'Active ✓':'Mark active'}</button></td></tr>`).join('');
  $('stClients').textContent=CLIENTS.length;
  $('stRevenue').textContent='₹'+(CLIENTS.filter(c=>c.status=='Active').length*1999).toLocaleString('en-IN');
@@ -183,14 +335,42 @@ window.activate=i=>{CLIENTS[i].status='Active';renderClients();toast(CLIENTS[i].
 $('addClient').onclick=()=>{const n=$('newClient').value.trim();if(!n)return;
  CLIENTS.unshift({name:n,plan:$('newPlan').value,meetings:0,status:$('newPlan').value.includes('Free')?'Trial':'Active'});
  $('newClient').value='';renderClients();toast('Client added');};
+$('newClient').addEventListener('keydown',e=>{if(e.key==='Enter')$('addClient').click();});
+let adminPoll=null;
+async function pollAdminStatus(){
+ try{const r=await fetch('/api/status');const st=await r.json();
+  const pill=$('adminStatusPill');
+  pill.textContent=st.status=='live'?'● Live':st.status=='joining'?'Joining…':st.status=='done'?'Minutes ready':st.status=='error'?'Needs attention':'Ready';
+  pill.className='pill '+(st.status=='live'||st.status=='joining'?'live':st.status=='done'?'done':st.status=='error'?'trial':'');
+  $('adminStatus').textContent=st.message||'';
+  $('adminResetBtn').disabled=!(st.status=='joining'||st.status=='live'||st.status=='error');
+  $('adminEndBtn').disabled=!(st.status=='joining'||st.status=='live');
+  if(st.status=='joining'||st.status=='live'){clearTimeout(adminPoll);adminPoll=setTimeout(pollAdminStatus,3000);}
+ }catch(e){
+  $('adminStatusPill').textContent='Not connected';
+  $('adminStatusPill').className='pill trial';
+  $('adminStatus').textContent='The agent server is not connected on this page.';
+  $('adminResetBtn').disabled=true;$('adminEndBtn').disabled=true;
+ }}
+$('adminResetBtn').onclick=async()=>{
+ try{const r=await fetch('/api/reset',{method:'POST'});const d=await r.json();
+  toast(d.message||'Agent reset.');pollAdminStatus();
+ }catch(e){toast('Agent server is not connected here.');}};
+$('adminEndBtn').onclick=async()=>{
+ try{const r=await fetch('/api/stop',{method:'POST'});const d=await r.json();
+  toast(d.ok?'Meeting stopped. Minutes are being prepared.':(d.message||'No meeting is running.'));
+  pollAdminStatus();
+ }catch(e){toast('Agent server is not connected here.');}};
 $('joinBtn').onclick=async()=>{
  const link=$('meetLink').value.trim();
  if(!/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/.test(link)){$('joinMsg').textContent='Please paste a valid Google Meet link.';return;}
  $('joinMsg').textContent='Sending agent to the meeting…';
  try{const r=await fetch('/api/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({link})});
-  const d=await r.json();$('joinMsg').textContent=d.message||'Agent sent. Admit “MeetMinutes Agent” in the meeting.';}
+  const d=await r.json();$('joinMsg').textContent=d.message||'Agent sent. Admit “MeetMinutes Agent” in the meeting.';
+  pollAdminStatus();}
  catch(e){$('joinMsg').innerHTML='The agent server is not connected on this public page yet. '+
  'Run <b>python server.py</b> on the agent computer, or send the Meet link to Zeeshan and the agent will join.';}};
+$('meetLink').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinBtn').click();});
 
 const MOM_TEXT=`Minutes of Meeting — Print Application Demo
 Date: 26 December 2026, 1:21-1:32 AM IST
@@ -235,34 +415,26 @@ function dlPDF(kind){
  const title=kind=='mom'?'Minutes of Meeting':'Meeting Transcript';
  const body=kind=='mom'?MOM_TEXT:TRANSCRIPT_TEXT;
  doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text(title,48,y);y+=12;
- doc.setDrawColor(36,86,230);doc.setLineWidth(2);doc.line(48,y,W-48,y);y+=26;
+ doc.setDrawColor(37,99,235);doc.setLineWidth(2);doc.line(48,y,W-48,y);y+=26;
  doc.setFont('helvetica','normal');doc.setFontSize(11.5);
  doc.splitTextToSize(body,W-96).forEach(l=>{if(y>780){doc.addPage();y=56;}doc.text(l,48,y);y+=17;});
  doc.setFontSize(9);doc.text('Generated by MeetMinutes Agent',48,812);
  doc.save(kind=='mom'?'minutes-of-meeting.pdf':'meeting-transcript.pdf');
  toast(title+' PDF downloaded');}
-renderMeetings();renderClients();
+renderMeetings();renderClients();pollAdminStatus();
 </script>
-<script>
-(function(){const saved=localStorage.getItem('mm-theme');
- const sys=window.matchMedia('(prefers-color-scheme: dark)').matches;
- const theme=saved||(sys?'dark':'light');
- document.documentElement.dataset.theme=theme;
- const btn=document.getElementById('themeBtn');
- const paint=()=>btn.textContent=document.documentElement.dataset.theme=='dark'?'☀️':'🌙';
- paint();
- btn.onclick=()=>{const next=document.documentElement.dataset.theme=='dark'?'light':'dark';
-  document.documentElement.dataset.theme=next;localStorage.setItem('mm-theme',next);paint();};})();
-</script><div style="position:fixed;top:14px;right:16px;z-index:50"><a data-auth href="login.html" style="background:#fff;border:1px solid #e2e8f0;color:#0f172a;padding:9px 16px;border-radius:10px;font-weight:700;font-size:14px;text-decoration:none">Sign in</a></div>
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
-const auth = getAuth(initializeApp({
+const firebaseConfig = {
   apiKey: "AIzaSyAI_wvuqEgHWxkj5m-K_hONC8DmbVb2N-0",
   authDomain: "meetminutes-2e484.firebaseapp.com",
   projectId: "meetminutes-2e484",
+  storageBucket: "meetminutes-2e484.firebasestorage.app",
+  messagingSenderId: "659148017497",
   appId: "1:659148017497:web:e125e8d87fe63e85c98648"
-}));
+};
+const auth = getAuth(initializeApp(firebaseConfig));
 onAuthStateChanged(auth, user => {
   document.querySelectorAll("[data-auth]").forEach(el => {
     if (user) { el.textContent = "Log out"; el.href = "#";
@@ -271,4 +443,5 @@ onAuthStateChanged(auth, user => {
   });
 });
 </script>
-</body></html>
+</body>
+</html>
