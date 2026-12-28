@@ -111,6 +111,20 @@ html[data-theme="dark"] .toast{background:var(--surface);border:1px solid var(--
 .status-line{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
 .status-line p{margin:0!important}
 
+
+.pdf-card{border:2px solid var(--acc);background:linear-gradient(180deg,var(--acc-soft),var(--surface) 55%)}
+.pdf-card[hidden]{display:none}
+.pdf-checks{display:grid;gap:10px;margin:16px 0}
+.pdf-check{display:flex;gap:12px;align-items:flex-start;background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer}
+.pdf-check input{width:20px;height:20px;margin-top:2px;accent-color:var(--acc);flex:none}
+.pdf-check b{display:block;font-size:15px;color:var(--ink)}
+.pdf-check span{color:var(--mut);font-size:13.5px;line-height:1.55}
+.pdf-msg{margin:14px 0 0!important;display:none}
+.pdf-msg.show{display:block}
+.pdf-msg.ok{color:var(--green);font-weight:600}
+.pdf-msg.err{color:var(--red);font-weight:600}
+@media(max-width:640px){.pdf-card .btn{width:100%}}
+
 /* Responsive */
 @media(max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
 @media(max-width:820px){
@@ -233,7 +247,23 @@ html[data-theme="dark"] .toast{background:var(--surface);border:1px solid var(--
       <p id="adminStatus">Checking the agent server.</p>
       <button class="btn ghost small" id="adminResetBtn" type="button" title="Use if the agent looks stuck">Reset agent</button>
       <button class="btn ghost small" id="adminEndBtn" type="button">End meeting</button>
+      <button class="btn ghost small" id="adminEmailPdfsBtn" type="button">Email PDFs</button>
     </div>
+  </div>
+
+
+  <div class="panel pdf-card" id="adminPdfCard" hidden>
+    <h2>Get the PDFs by email</h2>
+    <p>The agent has joined the meeting. Enter an email address and choose what to send — the selected PDFs will be emailed automatically when the meeting ends. Choices can be changed any time before the meeting ends.</p>
+    <form id="adminPdfForm" novalidate>
+      <div class="row"><input type="email" id="adminPdfEmail" placeholder="you@example.com" autocomplete="email" inputmode="email" aria-label="Email address"></div>
+      <div class="pdf-checks">
+        <label class="pdf-check"><input type="checkbox" id="adminWantMom" checked><span><b>Minutes of Meeting (PDF)</b><span>Decisions, action items, owners and deadlines.</span></span></label>
+        <label class="pdf-check"><input type="checkbox" id="adminWantTranscript" checked><span><b>Meeting transcript (PDF)</b><span>The complete conversation, speaker by speaker.</span></span></label>
+      </div>
+      <button class="btn" id="adminPdfBtn" type="submit">Save — email when the meeting ends</button>
+    </form>
+    <p class="pdf-msg" id="adminPdfMsg" role="status"></p>
   </div>
 
   <div class="grid2">
@@ -336,6 +366,41 @@ $('addClient').onclick=()=>{const n=$('newClient').value.trim();if(!n)return;
  CLIENTS.unshift({name:n,plan:$('newPlan').value,meetings:0,status:$('newPlan').value.includes('Free')?'Trial':'Active'});
  $('newClient').value='';renderClients();toast('Client added');};
 $('newClient').addEventListener('keydown',e=>{if(e.key==='Enter')$('addClient').click();});
+
+/* Email PDFs card: released at meeting START, sent at meeting end */
+let adminPdfLive=false,adminPdfSaved=false,adminLastStatus='';
+function adminPdfMsg(msg,kind){const el=$('adminPdfMsg');el.textContent=msg||'';
+ el.className='pdf-msg'+(msg?' show '+(kind||''):'');}
+function showAdminPdfCard(notify){
+ const card=$('adminPdfCard');const was=card.hidden;card.hidden=false;
+ if(was&&window.gsap&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches)
+  gsap.from(card,{y:24,opacity:0,duration:.65,ease:'power3.out',clearProps:'transform,opacity'});
+ if(notify&&was)toast('Meeting started — choose your PDFs and we will email them when it ends.');}
+function updateAdminPdfButton(){$('adminPdfBtn').textContent=adminPdfLive
+ ?(adminPdfSaved?'Update my choices':'Save — email when the meeting ends')
+ :'Send PDFs now';}
+$('adminEmailPdfsBtn').onclick=()=>{showAdminPdfCard(false);
+ $('adminPdfCard').scrollIntoView({behavior:'smooth',block:'center'});$('adminPdfEmail').focus();};
+$('adminPdfForm').addEventListener('submit',async e=>{
+ e.preventDefault();
+ const email=$('adminPdfEmail').value.trim(),wantMom=$('adminWantMom').checked,
+       wantTranscript=$('adminWantTranscript').checked;
+ if(!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)){
+  adminPdfMsg('Please enter a valid email address.','err');return;}
+ if(!wantMom&&!wantTranscript){
+  adminPdfMsg('Please select at least one PDF: Minutes of Meeting, Meeting transcript, or both.','err');return;}
+ const btn=$('adminPdfBtn');btn.disabled=true;adminPdfMsg('Saving…','');
+ try{
+  const route=adminPdfLive?'/api/pdf-request':'/api/send-pdfs';
+  const r=await fetch(route,{method:'POST',headers:{'Content-Type':'application/json'},
+   body:JSON.stringify({email,wantMom,wantTranscript,title:'Meeting'})});
+  const d=await r.json();
+  if(!d.ok)throw new Error(d.message||'Could not save your choices.');
+  if(adminPdfLive)adminPdfSaved=true;
+  adminPdfMsg(d.message,'ok');toast(d.message);
+ }catch(err){adminPdfMsg(err.message||'Email could not be sent.','err');}
+ finally{btn.disabled=false;updateAdminPdfButton();}
+});
 let adminPoll=null;
 async function pollAdminStatus(){
  try{const r=await fetch('/api/status');const st=await r.json();
@@ -345,7 +410,20 @@ async function pollAdminStatus(){
   $('adminStatus').textContent=st.message||'';
   $('adminResetBtn').disabled=!(st.status=='joining'||st.status=='live'||st.status=='error');
   $('adminEndBtn').disabled=!(st.status=='joining'||st.status=='live');
-  if(st.status=='joining'||st.status=='live'){clearTimeout(adminPoll);adminPoll=setTimeout(pollAdminStatus,3000);}
+  if(st.status=='joining'||st.status=='live'){
+   if(adminLastStatus!='joining'&&adminLastStatus!='live')adminPdfSaved=false;
+   adminPdfLive=true;showAdminPdfCard(true);updateAdminPdfButton();
+   if(st.pdf_request&&st.pdf_request.status=='waiting'&&!adminPdfSaved){
+    adminPdfSaved=true;$('adminPdfEmail').value=st.pdf_request.email||'';
+    $('adminWantMom').checked=!!st.pdf_request.wantMom;
+    $('adminWantTranscript').checked=!!st.pdf_request.wantTranscript;
+    adminPdfMsg(st.pdf_request.message,'ok');updateAdminPdfButton();}
+   clearTimeout(adminPoll);adminPoll=setTimeout(pollAdminStatus,3000);}
+  if(st.status=='done'){adminPdfLive=false;showAdminPdfCard(false);updateAdminPdfButton();
+   if(st.pdf_request&&(st.pdf_request.status=='sent'||st.pdf_request.status=='error')){
+    adminPdfMsg(st.pdf_request.message,st.pdf_request.status=='sent'?'ok':'err');
+    if(adminLastStatus!='done')toast(st.pdf_request.message);}}
+  adminLastStatus=st.status;
  }catch(e){
   $('adminStatusPill').textContent='Not connected';
   $('adminStatusPill').className='pill trial';
