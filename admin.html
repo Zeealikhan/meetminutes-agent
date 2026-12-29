@@ -14,7 +14,7 @@
 :root{
   --ink:#0f172a;--ink-2:#334155;--mut:#64748b;--line:#e2e8f0;--bg:#f8fafc;
   --surface:#ffffff;--surface-2:#f1f5f9;--acc:#2563eb;--acc-dark:#1d4ed8;
-  --acc-soft:#eff6ff;--green:#059669;--green-soft:#ecfdf5;--red:#dc2626;--red-soft:#fef2f2;
+  --acc-soft:#eff6ff;--green:#047857;--green-soft:#ecfdf5;--red:#b91c1c;--red-soft:#fef2f2;
   --amber:#b45309;--amber-soft:#fffbeb;
   --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.05);
   --shadow-md:0 2px 4px rgba(15,23,42,.05),0 20px 44px rgba(15,23,42,.10);
@@ -44,7 +44,7 @@ button,input,select{font-family:inherit}
 .side a{color:#cbd5e1;text-decoration:none;padding:11px 14px;border-radius:11px;font-weight:600;font-size:14.5px;cursor:pointer;transition:background .18s,color .18s}
 .side a.on,.side a:hover{background:#1e293b;color:#fff}
 .side .spacer{flex:1}
-.side .foot{color:#64748b;font-size:12.5px;line-height:1.6;padding:0 6px}
+.side .foot{color:#94a3b8;font-size:12.5px;line-height:1.6;padding:0 6px}
 
 /* Main */
 main{padding:30px 34px 56px;max-width:1180px;width:100%;min-width:0;margin:0 auto}
@@ -55,7 +55,7 @@ main{padding:30px 34px 56px;max-width:1180px;width:100%;min-width:0;margin:0 aut
 .auth-link{background:var(--surface);border:1px solid var(--line);color:var(--ink);padding:11px 17px;border-radius:11px;font-weight:700;font-size:14px;text-decoration:none;white-space:nowrap;transition:background .18s,transform .18s}
 .auth-link:hover{background:var(--surface-2);transform:translateY(-1px)}
 
-h1{font-size:30px;margin:0 0 6px;letter-spacing:-.03em;font-weight:800}
+h1,.page-title{font-size:30px;margin:0 0 6px;letter-spacing:-.03em;font-weight:800}
 .sub{color:var(--mut);margin:0 0 28px;line-height:1.65;max-width:720px}
 
 /* Stats */
@@ -146,6 +146,12 @@ html[data-theme="dark"] .toast{background:var(--surface);border:1px solid var(--
   .toggle input{width:100%}
 }
 @media(max-width:460px){.stats{grid-template-columns:minmax(0,1fr)}}
+html[data-theme="dark"] .btn:not(.ghost){background:#2563eb;border-color:#2563eb}
+html[data-theme="dark"] .btn:not(.ghost):hover{background:#1d4ed8}
+html[data-theme="dark"] .pill{color:#93c5fd}
+html[data-theme="dark"] .pill.done{color:var(--green)}html[data-theme="dark"] .pill.live{color:var(--red)}html[data-theme="dark"] .pill.trial{color:var(--amber)}
+.joinbar:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px rgba(37,99,235,.25)}
+.sw:focus-visible{outline:3px solid #93c5fd;outline-offset:2px}
 @media(prefers-reduced-motion:reduce){
   .btn,.stat,.auth-link{transition:none}
   .btn:hover,.stat:hover,.auth-link:hover{transform:none}
@@ -158,11 +164,11 @@ html[data-theme="dark"] .toast{background:var(--surface);border:1px solid var(--
   <a class="logo" href="index.html">Meet<span>Minutes</span></a>
   <small>Admin panel</small>
   <nav>
-    <a class="on" data-v="overview">Overview</a>
-    <a data-v="meetings">Meetings</a>
-    <a data-v="clients">Clients</a>
-    <a data-v="agent">Agent control</a>
-    <a data-v="settings">Settings</a>
+    <a class="on" href="#overview" data-v="overview" aria-current="page">Overview</a>
+    <a href="#meetings" data-v="meetings">Meetings</a>
+    <a href="#clients" data-v="clients">Clients</a>
+    <a href="#agent" data-v="agent">Agent control</a>
+    <a href="#settings" data-v="settings">Settings</a>
     <a href="index.html">← Public website</a>
   </nav>
   <div class="spacer"></div>
@@ -209,7 +215,7 @@ html[data-theme="dark"] .toast{background:var(--surface);border:1px solid var(--
 </section>
 
 <section class="view" id="v-meetings">
-  <h1>Meetings</h1>
+  <h2 class="page-title">Meetings</h2>
   <p class="sub">The last 10 meetings are kept here. Download the Minutes of Meeting and the full transcript as separate PDF files.</p>
   <div class="panel">
     <div class="table-wrap"><table>
@@ -220,7 +226,7 @@ html[data-theme="dark"] .toast{background:var(--surface);border:1px solid var(--
 </section>
 
 <section class="view" id="v-clients">
-  <h1>Clients</h1>
+  <h2 class="page-title">Clients</h2>
   <p class="sub">Organisations using MeetMinutes for official meetings, their plan and pilot status.</p>
   <div class="panel">
     <div class="row" style="margin-bottom:18px">
@@ -236,7 +242,7 @@ html[data-theme="dark"] .toast{background:var(--surface);border:1px solid var(--
 </section>
 
 <section class="view" id="v-agent">
-  <h1>Agent control</h1>
+  <h2 class="page-title">Agent control</h2>
   <p class="sub">How the agent behaves inside meetings, and how minutes are prepared and delivered.</p>
 
   <div class="panel">
@@ -270,16 +276,16 @@ html[data-theme="dark"] .toast{background:var(--surface);border:1px solid var(--
     <div class="panel">
       <h2>Agent identity</h2>
       <p>What participants see when the agent joins.</p>
-      <div class="toggle"><div><b>Display name</b><span>Shown in the participant list</span></div><input value="MeetMinutes Agent" aria-label="Agent display name"></div>
+      <div class="toggle"><div><b>Display name</b><span>Shown in the participant list</span></div><input value="MeetMinutes Agent" aria-label="Agent display name" readonly title="Set on the agent server"></div>
       <div class="toggle"><div><b>Microphone &amp; camera</b><span>Always off — the agent only listens</span></div><span class="pill done">Off</span></div>
-      <div class="toggle"><div><b>Captions</b><span>Turned on automatically; the captions become the transcript</span></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
-      <div class="toggle"><div><b>Announce in chat</b><span>Post “This meeting is being transcribed” on joining</span></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="toggle"><div><b>Captions</b><span>Turned on automatically; the captions become the transcript</span></div><div class="sw on" role="switch" aria-checked="true" aria-label="Captions" tabindex="0" onclick="fakeSwitch(this)" onkeydown="switchKey(event,this)"></div></div>
+      <div class="toggle"><div><b>Announce in chat</b><span>Post “This meeting is being transcribed” on joining</span></div><div class="sw on" role="switch" aria-checked="true" aria-label="Announce in chat" tabindex="0" onclick="fakeSwitch(this)" onkeydown="switchKey(event,this)"></div></div>
     </div>
     <div class="panel">
       <h2>Minutes &amp; delivery</h2>
       <p>How minutes are written, and where they go after every meeting.</p>
       <div class="toggle"><div><b>Gemini minutes</b><span>Formal minutes prepared from the captions transcript</span></div><span class="pill done">On</span></div>
-      <div class="toggle"><div><b>Email delivery</b><span>Minutes and transcript sent to members when email is configured</span></div><div class="sw on" onclick="this.classList.toggle('on')"></div></div>
+      <div class="toggle"><div><b>Email delivery</b><span>Minutes and transcript sent to members when email is configured</span></div><div class="sw on" role="switch" aria-checked="true" aria-label="Email delivery" tabindex="0" onclick="fakeSwitch(this)" onkeydown="switchKey(event,this)"></div></div>
       <div class="toggle"><div><b>PDF download</b><span>Minutes and full transcript as separate PDF files</span></div><span class="pill done">On</span></div>
       <div class="toggle"><div><b>Language</b><span>English, Hindi and Urdu; Hindi and Urdu written in Roman script</span></div><span class="pill">Auto</span></div>
     </div>
@@ -287,7 +293,7 @@ html[data-theme="dark"] .toast{background:var(--surface);border:1px solid var(--
 </section>
 
 <section class="view" id="v-settings">
-  <h1>Settings</h1>
+  <h2 class="page-title">Settings</h2>
   <p class="sub">Pricing and business settings.</p>
   <div class="panel">
     <h2>Pricing</h2>
@@ -302,7 +308,7 @@ html[data-theme="dark"] .toast{background:var(--surface);border:1px solid var(--
   <div class="panel">
     <h2>Owner</h2>
     <p>Zeeshan Ali Khan · Rampur, India</p>
-    <div class="row"><button class="btn ghost" type="button" onclick="toast('Settings saved')">Save settings</button></div>
+    <div class="row"><button class="btn ghost" type="button" onclick="toast('No settings were changed. Pricing and owner details are fixed in this page for now.')">Save settings</button></div>
   </div>
 </section>
 </main>
@@ -332,16 +338,19 @@ html[data-theme="dark"] .toast{background:var(--surface);border:1px solid var(--
 <script>
 const $=id=>document.getElementById(id);
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+window.fakeSwitch=el=>toast('This setting is controlled by the agent server and cannot be changed from this page yet.');
+window.switchKey=(e,el)=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();fakeSwitch(el);}};
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2400);}
-document.querySelectorAll('.side a[data-v]').forEach(a=>a.onclick=()=>{
- document.querySelectorAll('.side a').forEach(x=>x.classList.remove('on'));a.classList.add('on');
+document.querySelectorAll('.side a[data-v]').forEach(a=>a.onclick=e=>{e.preventDefault();
+ document.querySelectorAll('.side a').forEach(x=>{x.classList.remove('on');x.removeAttribute('aria-current');});
+ a.classList.add('on');a.setAttribute('aria-current','page');
  document.querySelectorAll('.view').forEach(v=>v.classList.remove('on'));
  $('v-'+a.dataset.v).classList.add('on');
  if(a.dataset.v==='agent')pollAdminStatus();
  window.scrollTo({top:0,behavior:'smooth'});});
 const MEETINGS=[
 {title:'Print Application Demo',people:'Zeeshan Khan, Sahil, Malik',date:'26 Dec 2026, 1:21 AM',dur:'11 min',status:'Minutes ready'}];
-let CLIENTS=JSON.parse(localStorage.getItem('mm-clients')||'null')||[
+let CLIENTS=(()=>{try{const v=JSON.parse(localStorage.getItem('mm-clients')||'null');return Array.isArray(v)&&v.length?v:null;}catch(e){return null;}})()||[
 {name:'Sahil — Print Application',plan:'Free pilot (7 days)',meetings:1,status:'Trial'},
 {name:'Malik',plan:'Free pilot (7 days)',meetings:1,status:'Trial'},
 {name:'Demo organisation',plan:'Team ₹1,999/mo',meetings:0,status:'Lead'}];
@@ -355,7 +364,7 @@ function renderMeetings(){
  <button class="btn ghost small" onclick="dlPDF('transcript')">Transcript PDF</button></td></tr>`).join('');
  $('stMeetings').textContent=MEETINGS.length;}
 function renderClients(){
- $('clientBody').innerHTML=CLIENTS.map((c,i)=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.plan)}</td><td>${c.meetings}</td>
+ $('clientBody').innerHTML=CLIENTS.map((c,i)=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.plan)}</td><td>${esc(c.meetings)}</td>
  <td><span class="pill ${c.status=='Active'?'done':c.status=='Trial'?'trial':''}">${esc(c.status)}</span></td>
  <td><button class="btn ghost small" onclick="activate(${i})">${c.status=='Active'?'Active ✓':'Mark active'}</button></td></tr>`).join('');
  $('stClients').textContent=CLIENTS.length;
@@ -431,17 +440,17 @@ async function pollAdminStatus(){
   $('adminResetBtn').disabled=true;$('adminEndBtn').disabled=true;
  }}
 $('adminResetBtn').onclick=async()=>{
- try{const r=await fetch('/api/reset',{method:'POST'});const d=await r.json();
+ try{const r=await fetch('/api/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const d=await r.json();
   toast(d.message||'Agent reset.');pollAdminStatus();
  }catch(e){toast('Agent server is not connected here.');}};
 $('adminEndBtn').onclick=async()=>{
- try{const r=await fetch('/api/stop',{method:'POST'});const d=await r.json();
+ try{const r=await fetch('/api/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const d=await r.json();
   toast(d.ok?'Meeting stopped. Minutes are being prepared.':(d.message||'No meeting is running.'));
   pollAdminStatus();
  }catch(e){toast('Agent server is not connected here.');}};
 $('joinBtn').onclick=async()=>{
  const link=$('meetLink').value.trim();
- if(!/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/.test(link)){$('joinMsg').textContent='Please paste a valid Google Meet link.';return;}
+ if(!/^(?:https?:\/\/)?meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}\/?(?:\?[^\s#]*)?(?:#\S*)?$/i.test(link)){$('joinMsg').textContent='Please paste a valid Google Meet link.';return;}
  $('joinMsg').textContent='Sending agent to the meeting…';
  try{const r=await fetch('/api/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({link})});
   const d=await r.json();$('joinMsg').textContent=d.message||'Agent sent. Admit “MeetMinutes Agent” in the meeting.';
@@ -488,6 +497,7 @@ Sahil: There is a lot of crowd at cyber cafes and stationery shops, especially i
 Zeeshan Khan: I like your project. We should end this meeting for now and see the result of the MeetMinutes Agent.
 Malik: Let us see the result of the MeetMinutes Agent MOM.`;
 function dlPDF(kind){
+ if(!window.jspdf){toast('The PDF library could not be loaded. Please check your connection and try again.');return;}
  const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',format:'a4'});
  const W=doc.internal.pageSize.getWidth();let y=56;
  const title=kind=='mom'?'Minutes of Meeting':'Meeting Transcript';
@@ -513,10 +523,14 @@ const firebaseConfig = {
   appId: "1:659148017497:web:e125e8d87fe63e85c98648"
 };
 const auth = getAuth(initializeApp(firebaseConfig));
+let signingOut = false;
 onAuthStateChanged(auth, user => {
+  // Admin panel is behind login: direct visits without a session go to
+  // the sign-in page instead of showing the panel.
+  if (!user && !signingOut) { location.href = "login.html"; return; }
   document.querySelectorAll("[data-auth]").forEach(el => {
     if (user) { el.textContent = "Log out"; el.href = "#";
-      el.onclick = async e => { e.preventDefault(); await signOut(auth); location.href = "index.html"; }; }
+      el.onclick = async e => { e.preventDefault(); signingOut = true; await signOut(auth); location.href = "index.html"; }; }
     else { el.textContent = "Sign in"; el.href = "login.html"; el.onclick = null; }
   });
 });

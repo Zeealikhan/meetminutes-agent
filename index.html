@@ -14,7 +14,7 @@
 :root{
   --ink:#0f172a;--ink-2:#334155;--mut:#64748b;--line:#e2e8f0;--bg:#f8fafc;
   --surface:#ffffff;--surface-2:#f1f5f9;--acc:#2563eb;--acc-dark:#1d4ed8;
-  --acc-soft:#eff6ff;--green:#059669;--green-soft:#ecfdf5;--red:#dc2626;--red-soft:#fef2f2;
+  --acc-soft:#eff6ff;--green:#047857;--green-soft:#ecfdf5;--red:#b91c1c;--red-soft:#fef2f2;
   --shadow-sm:0 1px 2px rgba(15,23,42,.05),0 8px 24px rgba(15,23,42,.05);
   --shadow-md:0 2px 4px rgba(15,23,42,.05),0 20px 44px rgba(15,23,42,.10);
   --radius:20px;--max:1200px;
@@ -88,7 +88,7 @@ h1 .accent{color:var(--acc)}
 .tline b{font-size:14px}.tline time{color:var(--mut);font-size:12px;margin-left:7px;font-weight:500}
 .tline p{margin:3px 0 0;color:var(--ink-2);line-height:1.58;font-size:14.5px;overflow-wrap:anywhere}
 .mombox{background:var(--acc-soft);border:1px solid var(--line);border-radius:16px;padding:17px 19px;margin-top:4px}
-.mombox h4{margin:0 0 9px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+.mombox .mombox-title{margin:0 0 9px;font-size:12px;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
 .mombox ul{margin:0;padding-left:18px}
 .mombox li{margin:5px 0;color:var(--ink-2);font-size:14.5px;line-height:1.55}
 
@@ -205,7 +205,7 @@ html[data-theme="dark"] .toast{background:var(--surface);border:1px solid var(--
 /* Final CTA + footer */
 .final{margin:96px 0 0;background:linear-gradient(135deg,var(--acc) 0%,#1e40af 100%);color:#fff;border-radius:32px;padding:72px 40px;text-align:center;box-shadow:var(--shadow-md)}
 .final h2{color:#fff;margin-top:0}
-.final p{color:#bfdbfe;max-width:620px;margin:0 auto 32px;line-height:1.75;font-size:16.5px}
+.final p{color:#e0ecff;max-width:620px;margin:0 auto 32px;line-height:1.75;font-size:16.5px}
 .final .btn{background:#fff;color:var(--acc-dark);border-color:#fff;padding:15px 30px}
 .final .btn:hover{background:var(--acc-soft);box-shadow:0 14px 30px rgba(0,0,0,.25)}
 .final .btn.ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.55)}
@@ -252,6 +252,12 @@ footer nav a:hover{color:#fff}
   .row .btn{flex:1 1 100%}
   .counters{grid-template-columns:minmax(0,1fr)}
 }
+html[data-theme="dark"] .btn:not(.ghost):not(.green),html[data-theme="dark"] .cta.primary,html[data-theme="dark"] .tag{background:#2563eb;border-color:#2563eb}
+html[data-theme="dark"] .btn:not(.ghost):not(.green):hover,html[data-theme="dark"] .cta.primary:hover{background:#1d4ed8}
+html[data-theme="dark"] .pill{color:#93c5fd}
+html[data-theme="dark"] .final .btn:not(.ghost){background:#fff;border-color:#fff;color:#1d4ed8}
+.joinbar:focus-within{border-color:var(--acc);box-shadow:0 0 0 3px rgba(37,99,235,.25),var(--shadow-md)}
+.saved-item{display:block;width:100%;text-align:left;font-family:inherit;color:var(--ink)}
 @media(prefers-reduced-motion:reduce){
   html{scroll-behavior:auto}
   .marquee-track{animation:none}
@@ -292,13 +298,13 @@ footer nav a:hover{color:#fff}
       Free 7-day pilot · No card required · Participants always see the agent in the meeting
     </p>
   </div>
-  <div class="mock hero-anim" aria-label="Example meeting transcript and minutes">
+  <div class="mock hero-anim" role="img" aria-label="Example meeting transcript and minutes">
     <div class="bar"><i></i><i></i><i></i><b>Weekly Operations Review</b><span class="live">● LIVE</span></div>
     <div class="body">
       <div class="tline"><div class="av" style="background:#2563eb">Z</div><div><b>Zeeshan Khan</b><time>00:12</time><p>Sunday footfall is very high and we are short on staff.</p></div></div>
       <div class="tline"><div class="av" style="background:#059669">R</div><div><b>Rahul</b><time>00:31</time><p>Let us keep two extra staff on Sundays. I will prepare the roster by Friday.</p></div></div>
       <div class="tline"><div class="av" style="background:#db2777">P</div><div><b>Priya</b><time>01:04</time><p>I will call the supplier tomorrow and negotiate the milk rate.</p></div></div>
-      <div class="mombox"><h4>Minutes of Meeting — generated</h4><ul>
+      <div class="mombox"><p class="mombox-title">Minutes of Meeting — generated</p><ul>
         <li><strong>Decision:</strong> Two extra staff every Sunday.</li>
         <li><strong>Rahul:</strong> Prepare staff roster by Friday.</li>
         <li><strong>Priya:</strong> Negotiate milk rate with supplier tomorrow.</li>
@@ -326,7 +332,7 @@ footer nav a:hover{color:#fff}
       <div class="row">
         <button class="btn green" id="demoBtn" type="button">▶ Run demo meeting</button>
         <button class="btn ghost" id="endBtn" type="button" disabled>End meeting &amp; create minutes</button>
-        <button class="btn ghost" id="resetBtn" type="button" title="Use if the agent looks stuck">Reset agent</button>
+        <button class="btn ghost" id="resetBtn" type="button" disabled title="Use if the agent looks stuck">Reset agent</button>
       </div>
     </section>
     <section class="panel" data-reveal>
@@ -413,7 +419,7 @@ footer nav a:hover{color:#fff}
 </section>
 
 <section class="sec" id="testimonials">
-  <div class="kicker" data-reveal>Testimonials</div>
+  <div class="kicker" data-reveal>Use cases</div>
   <h2 data-reveal>The moments good minutes save</h2>
   <p class="lead2" data-reveal>Formal meetings rarely fail in the room. They fail a week later, when nobody agrees on what was decided.</p>
   <div class="grid">
@@ -592,14 +598,14 @@ function makeMOM(){
  +'\n\nDecisions:\n'+decisions.map(l=>'- '+l.text).join('\n')
  +'\n\nAction items:\n'+actions.map(l=>'- '+l.who+': '+l.text).join('\n')
  +'\n\nNext meeting:\n'+next.map(l=>'- '+l.text).join('\n');}
-function endMeeting(){clearInterval(timer);setStatus('Meeting ended — minutes ready','done');
+function endMeeting(){clearInterval(timer);setStatus(lines.length?'Meeting ended — minutes ready':'Meeting ended — no transcript was captured',lines.length?'done':'');
  $('endBtn').disabled=true;$('demoBtn').disabled=false;if(lines.length)makeMOM();
  const wasLive=pdfMeetingLive;pdfMeetingLive=false;updatePdfButton();
  if(wasLive&&pdfSavedLocal)sendSavedDemoPdfs();}
 $('demoBtn').onclick=runDemo;
 $('heroDemoBtn').onclick=()=>{document.getElementById('demo').scrollIntoView({behavior:'smooth'});runDemo();};
-$('endBtn').onclick=async()=>{try{await fetch('/api/stop',{method:'POST'});}catch(e){}endMeeting();};
-let pollTimer=null;
+$('endBtn').onclick=async()=>{if(realLive){try{await fetch('/api/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});}catch(e){}}endMeeting();};
+let pollTimer=null,realLive=false;
 async function pollStatus(){try{const r=await fetch('/api/status');const st=await r.json();
  setStatus(st.message,st.status=='live'||st.status=='joining'?'livep':(st.status=='done'?'done':''));
  if(st.transcript){lines=st.transcript.split('\n').filter(Boolean).map(l=>{const m=l.match(/^([^:]{1,40}):\s*(.*)$/);return m?{who:m[1],text:m[2]}:{who:'Speaker',text:l};});
@@ -607,6 +613,8 @@ async function pollStatus(){try{const r=await fetch('/api/status');const st=awai
  if(st.mom){$('mom').innerHTML='<pre>'+esc(st.mom)+'</pre>';
   $('momPill').style.display='';lastMOM=st.mom;}
  $('resetBtn').disabled=!(st.status=='joining'||st.status=='live'||st.status=='error');
+ realLive=(st.status=='joining'||st.status=='live');
+ if(realLive)$('endBtn').disabled=false;
  if(st.status=='joining'||st.status=='live'){
   if(lastStatus!='joining'&&lastStatus!='live'){pdfCardShown=false;pdfSavedLocal=null;}
   pdfMeetingLive=true;$('pdfPill').textContent=st.status=='live'?'Agent is in the meeting':'Agent is joining';
@@ -626,23 +634,23 @@ async function pollStatus(){try{const r=await fetch('/api/status');const st=awai
  }
  lastStatus=st.status;
  if(st.status=='done'||st.status=='error'||st.status=='idle'){clearInterval(pollTimer);$('endBtn').disabled=true;$('demoBtn').disabled=false;}
-}catch(e){}}
-$('resetBtn').onclick=async()=>{try{const r=await fetch('/api/reset',{method:'POST'});const d=await r.json();
+}catch(e){$('resetBtn').disabled=true;}}
+$('resetBtn').onclick=async()=>{try{const r=await fetch('/api/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});const d=await r.json();
  clearInterval(pollTimer);setStatus(d.message||'Agent reset.','');$('endBtn').disabled=true;$('demoBtn').disabled=false;$('resetBtn').disabled=true;
  }catch(e){alert('Agent server is not connected here.');}};
 pollStatus();
 $('joinBtn').onclick=async()=>{const link=$('meetLink').value.trim();
- if(!/meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}/.test(link)){alert('Please paste a valid Google Meet link, for example meet.google.com/abc-defg-hij');return;}
+ if(!/^(?:https?:\/\/)?meet\.google\.com\/[a-z]{3}-[a-z]{4}-[a-z]{3}\/?(?:\?[^\s#]*)?(?:#\S*)?$/i.test(link)){alert('Please paste a valid Google Meet link, for example meet.google.com/abc-defg-hij');return;}
  setStatus('Sending agent to the meeting…','livep');
- pdfMeetingLive=true;pdfCardShown=false;showPdfCard(true);updatePdfButton();
  document.getElementById('demo').scrollIntoView({behavior:'smooth'});
  try{const r=await fetch('/api/join',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({link})});
-  const d=await r.json();if(!d.ok){setStatus(d.message,'');$('resetBtn').disabled=false;alert(d.message);return;}
+  const d=await r.json();if(!d.ok){setStatus(d.message,'');$('resetBtn').disabled=false;pdfMeetingLive=false;updatePdfButton();pdfMsg('The agent could not join, so no PDFs will be emailed.','err');alert(d.message);return;}
+  pdfMeetingLive=true;pdfCardShown=false;pdfSavedLocal=null;showPdfCard(true);updatePdfButton();realLive=true;
   $('endBtn').disabled=false;$('resetBtn').disabled=false;clearInterval(pollTimer);pollTimer=setInterval(pollStatus,3000);pollStatus();
- }catch(e){setStatus('Agent server is not connected here','');
+ }catch(e){setStatus('Agent server is not connected here','');pdfMeetingLive=false;updatePdfButton();pdfMsg('The agent server is not connected here, so no PDFs will be emailed.','err');
   alert('The agent server is not connected on this public page yet.\n\nSend the Meet link to Zeeshan and the agent will join, or run the agent server (python agent/server.py) and open http://localhost:8765');}};
 $('meetLink').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinBtn').click();});
-function savePDF(title,body,filename){const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',format:'a4'});
+function savePDF(title,body,filename){if(!window.jspdf){alert('The PDF library could not be loaded. Please check your connection and try again.');return;}const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',format:'a4'});
  const W=doc.internal.pageSize.getWidth();let y=56;
  doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text(title,48,y);y+=12;
  doc.setDrawColor(37,99,235);doc.setLineWidth(2);doc.line(48,y,W-48,y);y+=26;
@@ -654,18 +662,22 @@ $('momPdfBtn').onclick=()=>{if(!lastMOM&&lines.length)makeMOM();
  savePDF('Minutes of Meeting',lastMOM,'minutes-of-meeting.pdf');};
 $('downloadBtn').onclick=()=>{if(!lines.length){alert('Run a meeting first, then download the transcript.');return;}
  savePDF('Meeting Transcript',lines.map(l=>l.who+': '+l.text).join('\n\n'),'meeting-transcript.pdf');};
-$('copyBtn').onclick=()=>{if(lastMOM)navigator.clipboard.writeText(lastMOM);
- $('copyBtn').textContent='Copied ✓';setTimeout(()=>$('copyBtn').textContent='Copy minutes',1600);};
-function renderSaved(){const all=JSON.parse(localStorage.getItem('meetminutes')||'[]');
- $('savedList').innerHTML=all.length?all.map((m,i)=>`<div class="saved-item" onclick="loadM(${i})"><b>${esc(m.title)}</b><span>${esc(m.date)} · ${esc(m.people)} · ${m.count} lines</span></div>`).join('')
+$('copyBtn').onclick=async()=>{if(!lastMOM&&lines.length)makeMOM();
+ if(!lastMOM){alert('Run a meeting first, then copy the minutes.');return;}
+ try{await navigator.clipboard.writeText(lastMOM);
+ $('copyBtn').textContent='Copied ✓';setTimeout(()=>$('copyBtn').textContent='Copy minutes',1600);}
+ catch(e){alert('Copying was blocked by the browser. Please select the minutes text and copy it manually.');}};
+function savedMeetings(){try{const v=JSON.parse(localStorage.getItem('meetminutes')||'[]');return Array.isArray(v)?v:[];}catch(e){return[];}}
+function renderSaved(){const all=savedMeetings();
+ $('savedList').innerHTML=all.length?all.map((m,i)=>`<button type="button" class="saved-item" onclick="loadM(${i})"><b>${esc(m.title)}</b><span>${esc(m.date)} · ${esc(m.people)} · ${m.count} lines</span></button>`).join('')
  :'<p style="color:var(--mut);margin:0;line-height:1.7">No saved meetings yet. Your last 10 meetings are kept here, each with its full transcript and minutes.</p>';}
-window.loadM=i=>{const m=JSON.parse(localStorage.getItem('meetminutes')||'[]')[i];if(!m)return;
+window.loadM=i=>{const m=savedMeetings()[i];if(!m||!Array.isArray(m.lines))return;
  lines=m.lines;$('transcript').innerHTML='';lines.forEach(l=>renderLine(l.who,l.text,''));
  makeMOM();setStatus('Saved meeting loaded','done');
  document.getElementById('demo').scrollIntoView({behavior:'smooth'});};
 $('saveBtn').onclick=()=>{if(!lines.length){alert('Run a meeting first, then save it.');return;}
  if(!lastMOM)makeMOM();
- const all=JSON.parse(localStorage.getItem('meetminutes')||'[]');
+ const all=savedMeetings();
  all.unshift({title:'Weekly Operations Review',date:new Date().toLocaleString('en-IN'),
  people:[...new Set(lines.map(l=>l.who))].join(', '),count:lines.length,lines,mom:lastMOM});
  localStorage.setItem('meetminutes',JSON.stringify(all.slice(0,10)));renderSaved();
@@ -682,8 +694,7 @@ function showPdfCard(notify){
  if(wasHidden&&window.gsap&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
   gsap.from(card,{y:28,opacity:0,scale:.985,duration:.7,ease:'power3.out',clearProps:'transform,opacity'});}
  if(notify&&!pdfCardShown){
-  toast('Meeting started — choose your PDFs and we will email them when it ends.');
-  card.scrollIntoView({behavior:'smooth',block:'center'});}
+  toast('Meeting started — choose your PDFs below and we will email them when it ends.');}
  pdfCardShown=true;}
 function updatePdfButton(){
  $('pdfSendBtn').textContent=pdfMeetingLive
@@ -706,7 +717,7 @@ $('pdfForm').addEventListener('submit',async e=>{
    const r=await fetch('/api/pdf-request',{method:'POST',
     headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
    const d=await r.json();
-   if(!d.ok)throw new Error(d.message||'Could not save your choices.');
+   if(!d.ok){pdfMsg(d.message||'Could not save your choices.','err');return;}
    pdfSavedLocal=payload;pdfMsg(d.message,'ok');toast('Saved — PDFs will be emailed when the meeting ends.');
   }else{
    if(!lastMOM&&lines.length)makeMOM();
