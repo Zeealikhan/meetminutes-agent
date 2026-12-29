@@ -187,11 +187,12 @@ html[data-theme="dark"] .pill.done{color:var(--green)}html[data-theme="dark"] .p
 <section class="view on" id="v-overview">
   <h1 data-reveal>Overview</h1>
   <p class="sub" data-reveal>Your meeting agent business at a glance.</p>
+  <p id="adminDataStatus" role="status" style="color:var(--mut);margin:-14px 0 22px;font-size:14.5px">Admin data is not connected yet.</p>
   <div class="stats">
-    <div class="stat" data-reveal><b id="stMeetings">0</b><span>Meetings completed</span><br><span>No meetings loaded yet</span></div>
-    <div class="stat" data-reveal><b id="stClients">0</b><span>Clients &amp; trials</span><br><span>No clients loaded yet</span></div>
+    <div class="stat" data-reveal><b id="stMeetings">0</b><span>Meetings completed</span><br><span id="stMeetingsNote">No meetings loaded yet</span></div>
+    <div class="stat" data-reveal><b id="stClients">0</b><span>Clients &amp; trials</span><br><span id="stClientsNote">No clients loaded yet</span></div>
     <div class="stat" data-reveal><b>₹1,999</b><span>Monthly plan price</span><br><span>per client, unlimited meetings</span></div>
-    <div class="stat" data-reveal><b id="stRevenue">₹0</b><span>Revenue this month</span><br><span>First paying client is the goal</span></div>
+    <div class="stat" data-reveal><b id="stRevenue">₹0</b><span>Revenue this month</span><br><span id="stRevenueNote">First paying client is the goal</span></div>
   </div>
 
   <div class="panel" data-reveal>
@@ -338,6 +339,21 @@ html[data-theme="dark"] .pill.done{color:var(--green)}html[data-theme="dark"] .p
 <script>
 const $=id=>document.getElementById(id);
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+/* Admin API: set API_BASE to the deployed FastAPI origin, e.g.
+   "https://api.example.com". Empty means admin data is not connected.
+   For testing, localStorage "mm_api_base" overrides this value. */
+const API_BASE = "";
+function apiBase(){
+  try{return (localStorage.getItem('mm_api_base')||API_BASE||'').replace(/\/$/,'');}
+  catch(e){return API_BASE;}
+}
+async function fetchWithTimeout(url,options,timeoutMs){
+  const controller=new AbortController();
+  const timer=setTimeout(()=>controller.abort(),timeoutMs||8000);
+  try{return await fetch(url,Object.assign({},options||{},{signal:controller.signal}));}
+  finally{clearTimeout(timer);}
+}
+function setAdminDataStatus(message){const el=$('adminDataStatus');if(el)el.textContent=message;}
 window.fakeSwitch=el=>toast('This setting is controlled by the agent server and cannot be changed from this page yet.');
 window.switchKey=(e,el)=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();fakeSwitch(el);}};
 function toast(m){const t=$('toast');t.textContent=m;t.style.display='block';setTimeout(()=>t.style.display='none',2400);}
@@ -348,7 +364,7 @@ document.querySelectorAll('.side a[data-v]').forEach(a=>a.onclick=e=>{e.preventD
  $('v-'+a.dataset.v).classList.add('on');
  if(a.dataset.v==='agent')pollAdminStatus();
  window.scrollTo({top:0,behavior:'smooth'});});
-const MEETINGS=[];
+let MEETINGS=[];
 let CLIENTS=(()=>{try{const v=JSON.parse(localStorage.getItem('mm-clients')||'null');return Array.isArray(v)&&v.length?v:null;}catch(e){return null;}})()||[];
 function renderMeetings(){
  const row=m=>`<tr><td><b>${esc(m.title)}</b></td><td>${esc(m.people)}</td><td>${esc(m.date)}</td><td><span class="pill done">${esc(m.status)}</span></td>
@@ -366,6 +382,77 @@ function renderClients(){
  $('stClients').textContent=CLIENTS.length;
  $('stRevenue').textContent='₹'+(CLIENTS.filter(c=>c.status=='Active').length*1999).toLocaleString('en-IN');
  localStorage.setItem('mm-clients',JSON.stringify(CLIENTS));}
+
+function asArray(data,key){
+  if(Array.isArray(data))return data;
+  if(data&&Array.isArray(data[key]))return data[key];
+  if(data&&Array.isArray(data.items))return data.items;
+  return [];
+}
+function normaliseMeeting(m){
+  const people=Array.isArray(m.participants)?m.participants.join(', '):(m.people||m.participants||'');
+  return {title:m.title||m.name||'Untitled meeting',people:people,
+    date:m.date||m.created_at||m.started_at||'',dur:m.dur||m.duration||'',
+    status:m.status||'Completed'};
+}
+function normaliseClient(c){
+  return {name:c.name||c.organisation||c.organization||'Unnamed client',
+    plan:c.plan||'',meetings:(c.meetings!=null?c.meetings:(c.meeting_count!=null?c.meeting_count:0)),
+    status:c.status||''};
+}
+async function adminApi(path,token){
+  const r=await fetchWithTimeout(apiBase()+path,
+    {headers:{'Authorization':'Bearer '+token}},8000);
+  if(r.status===401){location.href='login.html';throw new Error('unauthorised');}
+  if(r.status===403){const e=new Error('forbidden');e.forbidden=true;throw e;}
+  if(!r.ok)throw new Error('request failed');
+  return r.json();
+}
+async function loadAdminData(){
+  if(!apiBase()){
+    setAdminDataStatus('Admin data is not connected yet.');
+    renderMeetings();renderClients();return;
+  }
+  let token=null;
+  try{token=window.__mmGetIdToken?await window.__mmGetIdToken():null;}catch(e){}
+  if(!token){setAdminDataStatus('Admin data is not connected yet.');return;}
+  setAdminDataStatus('Loading admin data…');
+  try{
+    const results=await Promise.all([
+      adminApi('/api/admin/overview',token),
+      adminApi('/api/admin/meetings',token),
+      adminApi('/api/admin/clients',token)]);
+    const overview=results[0]||{};
+    MEETINGS=asArray(results[1],'meetings').map(normaliseMeeting);
+    CLIENTS=asArray(results[2],'clients').map(normaliseClient);
+    renderMeetings();renderClients();
+    const meetingsCount=typeof overview.meetings_completed==='number'?overview.meetings_completed:
+      (typeof overview.meetings==='number'?overview.meetings:MEETINGS.length);
+    const clientsCount=typeof overview.clients==='number'?overview.clients:CLIENTS.length;
+    $('stMeetings').textContent=meetingsCount;
+    $('stClients').textContent=clientsCount;
+    if(overview.trials!=null)$('stClientsNote').textContent=overview.trials+' on free pilot';
+    else if(CLIENTS.length)$('stClientsNote').textContent='Loaded from the admin API';
+    if(MEETINGS.length)$('stMeetingsNote').textContent='Loaded from the admin API';
+    const revenue=overview.revenue_this_month!=null?overview.revenue_this_month:overview.revenue;
+    if(revenue!=null){
+      $('stRevenue').textContent='₹'+Number(revenue).toLocaleString('en-IN');
+      $('stRevenueNote').textContent='Loaded from the admin API';
+    }
+    setAdminDataStatus('Admin data loaded.');
+  }catch(e){
+    if(e&&e.forbidden){
+      MEETINGS=[];renderMeetings();
+      $('clientBody').innerHTML='<tr><td colspan="5">No clients yet.</td></tr>';
+      $('stMeetings').textContent='0';$('stClients').textContent='0';$('stRevenue').textContent='₹0';
+      setAdminDataStatus('You do not have admin access.');
+    }else if(!e||e.message!=='unauthorised'){
+      setAdminDataStatus('Admin data is not connected yet.');
+      renderMeetings();renderClients();
+    }
+  }
+}
+window.__mmLoadAdminData=loadAdminData;
 window.activate=i=>{CLIENTS[i].status='Active';renderClients();toast(CLIENTS[i].name+' is now an active client');};
 $('addClient').onclick=()=>{const n=$('newClient').value.trim();if(!n)return;
  CLIENTS.unshift({name:n,plan:$('newPlan').value,meetings:0,status:$('newPlan').value.includes('Free')?'Trial':'Active'});
@@ -413,7 +500,7 @@ $('adminPdfForm').addEventListener('submit',async e=>{
 });
 let adminPoll=null;
 async function pollAdminStatus(){
- try{const r=await fetch('/api/status');const st=await r.json();
+ try{const r=await fetchWithTimeout('/api/status',{},8000);const st=await r.json();
   const pill=$('adminStatusPill');
   pill.textContent=st.status=='live'?'● Live':st.status=='joining'?'Joining…':st.status=='done'?'Minutes ready':st.status=='error'?'Needs attention':'Ready';
   pill.className='pill '+(st.status=='live'||st.status=='joining'?'live':st.status=='done'?'done':st.status=='error'?'trial':'');
@@ -435,9 +522,9 @@ async function pollAdminStatus(){
     if(adminLastStatus!='done')toast(st.pdf_request.message);}}
   adminLastStatus=st.status;
  }catch(e){
-  $('adminStatusPill').textContent='Not connected';
+  $('adminStatusPill').textContent='Agent offline';
   $('adminStatusPill').className='pill trial';
-  $('adminStatus').textContent='The agent server is not connected on this page.';
+  $('adminStatus').textContent='Agent offline / not connected. The agent server is not connected on this page.';
   $('adminResetBtn').disabled=true;$('adminEndBtn').disabled=true;
  }}
 $('adminResetBtn').onclick=async()=>{
@@ -462,17 +549,33 @@ $('meetLink').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinBtn').cli
 
 function dlPDF(kind){
  toast('No meeting is selected. Minutes and transcript PDFs are available after a real meeting is loaded.');};
+renderMeetings();renderClients();loadAdminData();
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyAI_wvuqEgHWxkj5m-K_hONC8DmbVb2N-0",
+  authDomain: "meetminutes-2e484.firebaseapp.com",
+  projectId: "meetminutes-2e484",
+  storageBucket: "meetminutes-2e484.firebasestorage.app",
+  messagingSenderId: "659148017497",
+  appId: "1:659148017497:web:e125e8d87fe63e85c98648"
+};
 const auth = getAuth(initializeApp(firebaseConfig));
 let signingOut = false;
+window.__mmGetIdToken = async () => {
+  const user = auth.currentUser;
+  return user ? user.getIdToken() : null;
+};
 onAuthStateChanged(auth, user => {
-  // Admin panel is behind login: direct visits without a session go to
-  // the sign-in page instead of showing the panel.
   if (!user && !signingOut) { location.href = "login.html"; return; }
   document.querySelectorAll("[data-auth]").forEach(el => {
     if (user) { el.textContent = "Log out"; el.href = "#";
       el.onclick = async e => { e.preventDefault(); signingOut = true; await signOut(auth); location.href = "index.html"; }; }
     else { el.textContent = "Sign in"; el.href = "login.html"; el.onclick = null; }
   });
+  if (user && window.__mmLoadAdminData) window.__mmLoadAdminData();
 });
 </script>
 </body>
