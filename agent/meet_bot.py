@@ -31,8 +31,8 @@ Press Ctrl+C when the meeting ends; transcript and MOM are saved in
 Environment:
   MEET_HEADLESS     Headless by default (no visible window). Set MEET_HEADLESS=0 only for debugging. Note: Google
                     Meet captions and guest joining are less reliable
-                    headless; if captions stay empty, use headed mode
-                    (the default) so you can see and admit the agent.
+                    headless; if captions stay empty, set MEET_HEADLESS=0
+                    (headed) so you can see and admit the agent.
   MEET_JOIN_TIMEOUT_SEC   How long to wait in the lobby for admission
                           (default 300).
 
@@ -91,6 +91,35 @@ def launch_kwargs(headless=None):
     }
 
 
+MEET_PATH_RE = re.compile(r"/([a-z]{3}-[a-z]{4}-[a-z]{3})/?$", re.IGNORECASE)
+
+
+def canonical_meet_url(url):
+    """Return the canonical Meet URL, or None for anything else.
+
+    Only meet.google.com/xxx-xxxx-xxx is accepted (bare, http or https;
+    the query string is kept because authuser selects the Google
+    account). A substring check would let a link like
+    https://evil.example/?x=meet.google.com/abc-defg-hij send the
+    logged-in agent browser to an arbitrary site.
+    """
+    from urllib.parse import urlparse
+    if not isinstance(url, str):
+        return None
+    url = url.strip()
+    if url.lower().startswith("meet.google.com/"):
+        url = "https://" + url
+    parsed = urlparse(url)
+    if parsed.scheme not in ("http", "https") \
+            or parsed.hostname != "meet.google.com":
+        return None
+    m = MEET_PATH_RE.fullmatch(parsed.path or "")
+    if not m:
+        return None
+    canonical = "https://meet.google.com/" + m.group(1).lower()
+    return canonical + ("?" + parsed.query if parsed.query else "")
+
+
 def _sync_playwright():
     try:
         from playwright.sync_api import sync_playwright
@@ -123,24 +152,28 @@ CAPTION_HOOK = """
 () => {
   window.__captions = window.__captions || [];
   if (window.__captionTimer) clearInterval(window.__captionTimer);
-  const seen = new Set(window.__captions.map(c => c.speaker + '|' + c.text));
+  // Track the last text seen per caption box: rescanning an unchanged box
+  // must not duplicate it, but the same words spoken again later (a new
+  // box, or changed text) are a real repeat and must be kept.
+  const boxText = window.__captionBoxText || (window.__captionBoxText = new WeakMap());
   const push = (speaker, text) => {
     text = (text || '').trim();
     if (!text) return;
     const last = window.__captions[window.__captions.length - 1];
     if (last && last.speaker === speaker && text.startsWith(last.text)) {
-      last.text = text; return;
+      last.text = text; return;  // caption grew: update, do not duplicate
     }
-    const key = speaker + '|' + text;
-    if (seen.has(key)) return;
-    seen.add(key);
+    if (last && last.speaker === speaker && last.text === text) return;
     window.__captions.push({speaker: speaker || '', text, t: Date.now()});
   };
   const scan = () => {
     const boxes = document.querySelectorAll(
       '[jsname="tgaKEf"], .a4cQT, [aria-live="polite"] div, .iOzk7');
     boxes.forEach(box => {
-      const parts = box.innerText.split('\\n').map(s => s.trim()).filter(Boolean);
+      const raw = box.innerText || '';
+      if (boxText.get(box) === raw) return;
+      boxText.set(box, raw);
+      const parts = raw.split('\\n').map(s => s.trim()).filter(Boolean);
       if (parts.length >= 2) push(parts[0], parts.slice(1).join(' '));
       else if (parts.length === 1) push('', parts[0]);
     });
@@ -317,14 +350,45 @@ def inject_caption_hook(page):
 
 
 def _merge_captions(collected, fresh):
-    """Append new caption lines, dropping exact duplicates, keeping order."""
-    seen = {(c.get("speaker", ""), c.get("text", "")) for c in collected}
-    for c in fresh or []:
-        key = (c.get("speaker", ""), c.get("text", ""))
-        if key[1] and key not in seen:
-            seen.add(key)
-            collected.append({"speaker": key[0], "text": key[1]})
+    """Merge a caption snapshot into the collected lines, in place.
 
+    Each poll returns the browser hook's full append-only list, whose last
+    line may have grown since the previous poll. If the snapshot extends
+    what we already have, it replaces it (so a partial line and its full
+    version are never both kept, and re-merging the same snapshot is a
+    no-op). If the page navigated and the hook restarted with a new list,
+    its lines are appended, skipping any overlap with our tail. Legitimate
+    repeats ("Yes." said again later) are preserved.
+    """
+    fresh = [{"speaker": c.get("speaker", ""),
+              "text": (c.get("text", "") or "").strip()}
+             for c in fresh or []]
+    fresh = [c for c in fresh if c["text"]]
+    if not fresh:
+        return
+    if not collected:
+        collected.extend(fresh)
+        return
+    overlap = min(len(collected), len(fresh))
+    extends = all(
+        collected[i]["speaker"] == fresh[i]["speaker"] and
+        (fresh[i]["text"] == collected[i]["text"] or
+         fresh[i]["text"].startswith(collected[i]["text"]))
+        for i in range(overlap))
+    if extends and len(fresh) >= len(collected):
+        collected[:] = fresh
+        return
+    if extends:
+        # Shorter snapshot of the same list: only the last line may grow.
+        if fresh[-1]["text"].startswith(collected[len(fresh) - 1]["text"]):
+            collected[len(fresh) - 1] = fresh[-1]
+        return
+    # Hook restarted (navigation): append, skipping tail overlap.
+    for k in range(min(len(collected), len(fresh)), 0, -1):
+        if collected[-k:] == fresh[:k]:
+            collected.extend(fresh[k:])
+            return
+    collected.extend(fresh)
 
 def build_mom_markdown(transcript, title, date_str=""):
     """
@@ -365,11 +429,20 @@ def build_mom_markdown(transcript, title, date_str=""):
 def join_meeting(url, headless=None):
     global _stop_requested
     _stop_requested = False
+    url = canonical_meet_url(url)
+    if url is None:
+        raise ValueError(
+            "Not a valid Google Meet link. Expected "
+            "https://meet.google.com/xxx-xxxx-xxx")
     os.makedirs(MEETINGS_DIR, exist_ok=True)
-    stamp = datetime.now().strftime("%Y-%m-%d_%H%M")
+    stamp = datetime.now().strftime("%Y-%m-%d_%H%M%S")
     if headless is None:
         headless = headless_from_env()
-    join_timeout = int(os.environ.get("MEET_JOIN_TIMEOUT_SEC", "300"))
+    try:
+        join_timeout = max(1, int(os.environ.get(
+            "MEET_JOIN_TIMEOUT_SEC", "300")))
+    except ValueError:
+        join_timeout = 300
 
     for sig in (signal.SIGINT, getattr(signal, "SIGTERM", None)):
         if sig is not None:

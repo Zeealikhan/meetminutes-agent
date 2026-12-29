@@ -18,6 +18,7 @@ For local testing without sending anything, set MEETMINUTES_MAIL_MOCK=1.
 """
 import base64
 import json
+import uuid
 import os
 import re
 import textwrap
@@ -26,7 +27,10 @@ import urllib.request
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 TEST_SENDER = "onboarding@resend.dev"
-EMAIL_RE = re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]{2,}$")
+EMAIL_RE = re.compile(
+    r"^[A-Za-z0-9.!#$%&'*+/=?^_`{|}~-]+@"
+    r"[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?"
+    r"(?:\.[A-Za-z0-9](?:[A-Za-z0-9-]*[A-Za-z0-9])?)+$")
 
 
 def _load_env():
@@ -44,7 +48,16 @@ _load_env()
 
 
 def valid_email(email):
-    return bool(EMAIL_RE.match((email or "").strip()))
+    if not isinstance(email, str):
+        return False
+    email = email.strip()
+    if len(email) > 254 or not EMAIL_RE.match(email):
+        return False
+    local, _, domain = email.rpartition("@")
+    if local.startswith(".") or local.endswith(".") or ".." in local:
+        return False
+    tld = domain.rsplit(".", 1)[-1]
+    return len(tld) >= 2 and tld.isalpha()
 
 
 class MailError(RuntimeError):
@@ -55,8 +68,24 @@ class MailError(RuntimeError):
         self.status = status
 
 
+# Helvetica/latin-1 cannot represent these; without transliteration they
+# were silently replaced by "?" in the emailed PDF (e.g. "Rs. 1,999 - agreed").
+_PDF_TRANSLITERATE = {
+    "\u2014": "-", "\u2013": "-", "\u2018": "'", "\u2019": "'",
+    "\u201c": '"', "\u201d": '"', "\u2026": "...", "\u20b9": "Rs. ",
+    "\u2022": "-", "\u2192": "->", "\u2190": "<-", "\u00d7": "x",
+    "\u2713": "(yes)", "\u00a0": " ",
+}
+
+
+def _pdf_text(text):
+    for src, dst in _PDF_TRANSLITERATE.items():
+        text = text.replace(src, dst)
+    return text
+
+
 def _pdf_escape(text):
-    return (text.replace("\\", "\\\\").replace("(", "\\(")
+    return (_pdf_text(text).replace("\\", "\\\\").replace("(", "\\(")
             .replace(")", "\\)"))
 
 
@@ -124,6 +153,9 @@ def send_selected_pdfs(email, title, mom_text="", transcript_text="",
                        want_mom=True, want_transcript=True):
     """Email only the PDFs the user selected. Raises MailError on problems."""
     _load_env()
+    if not valid_email(email):
+        raise MailError("Please enter a valid email address.", status=400)
+    email = email.strip()
     attachments, sent = [], []
     if want_mom:
         attachments.append({
@@ -146,18 +178,22 @@ def send_selected_pdfs(email, title, mom_text="", transcript_text="",
         warning = ("Email is using the Resend test sender, which can only "
                    "deliver to the account owner's email address. Verify a "
                    "domain in Resend and set MAIL_FROM to email other people.")
+
+    # Mock mode sends nothing, so the test-sender owner limit must not
+    # block it (that made local QA of any other recipient impossible).
+    if os.environ.get("MEETMINUTES_MAIL_MOCK", "").strip() in ("1", "true", "yes"):
+        return {"id": "mock", "mock": True, "sent": sent, "warning": warning,
+                "attachments": [a["filename"] for a in attachments]}
+
+    if _is_test_sender(sender):
         owner = (os.environ.get("OWNER_EMAIL")
                  or os.environ.get("RESEND_OWNER_EMAIL") or "").strip().lower()
-        if owner and email.strip().lower() != owner:
+        if owner and email.lower() != owner:
             raise MailError(
                 "Email is not fully set up yet: the Resend test sender can "
                 "only deliver to the account owner's email address (%s). "
                 "To email other people, verify a domain in Resend and set "
                 "MAIL_FROM in .env." % owner, status=503)
-
-    if os.environ.get("MEETMINUTES_MAIL_MOCK", "").strip() in ("1", "true", "yes"):
-        return {"id": "mock", "mock": True, "sent": sent, "warning": warning,
-                "attachments": [a["filename"] for a in attachments]}
 
     key = os.environ.get("RESEND_API_KEY", "").strip()
     if not key:
@@ -166,6 +202,10 @@ def send_selected_pdfs(email, title, mom_text="", transcript_text="",
             "(free key from resend.com), then restart the agent server. "
             "You can still download the PDFs from this page.", status=503)
 
+    # Title comes from the request: strip CR/LF so it cannot break the
+    # subject line, and cap its length.
+    title = " ".join(str(title or "Meeting").split())[:120] or "Meeting"
+    email = email.strip()
     what = " and ".join(sent)
     body = {
         "from": sender,
@@ -181,6 +221,8 @@ def send_selected_pdfs(email, title, mom_text="", transcript_text="",
         data=json.dumps(body).encode(),
         headers={"Authorization": "Bearer %s" % key,
                  "Content-Type": "application/json",
+                 # Resend de-duplicates retries carrying the same key.
+                 "Idempotency-Key": uuid.uuid4().hex,
                  "User-Agent": "MeetMinutes/1.0"})
     try:
         with urllib.request.urlopen(req, timeout=30) as resp:
@@ -193,6 +235,12 @@ def send_selected_pdfs(email, title, mom_text="", transcript_text="",
                 "(onboarding@resend.dev) can only email the Resend account "
                 "owner. Verify your domain in Resend and set MAIL_FROM in "
                 ".env to email other people." % email, status=503)
+        if e.code == 429:
+            raise MailError(
+                "Email could not be sent: the Resend sending limit was "
+                "reached (free plan: 100 emails/day, 3,000/month). "
+                "Download the PDFs from this page, or try again later.",
+                status=429)
         raise MailError("Email could not be sent (Resend error %d). %s"
                         % (e.code, _resend_message(detail)), status=502)
     except Exception as e:
