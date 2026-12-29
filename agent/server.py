@@ -272,8 +272,8 @@ def run_agent(link, my_run=None):
     # request saved right after clicking Join is never wiped by this thread.
     set_state_if_current(
         my_run, status="joining",
-        message="Agent is joining the meeting. If the host must approve, "
-                "please admit “MeetMinutes Agent” in Google Meet.",
+        message="Opening the meeting link. The agent has not reached "
+                "the lobby yet.",
         transcript="", mom="", link=link, log=[])
     try:
         env = dict(os.environ)
@@ -308,14 +308,29 @@ def run_agent(link, my_run=None):
                 if run_id == my_run:
                     state["log"] = (state.get("log") or [])[-19:] + [line]
             low = line.lower()
-            if "agent is in the meeting and listening" in low:
+            if "agent is in the lobby" in low or "waiting to be admitted" in low:
+                set_state_if_current(my_run, status="joining",
+                          message="Agent is in the lobby. Please admit "
+                                  "\u201cMeetMinutes Agent\u201d in Google Meet.")
+            elif "sign-in required" in low:
+                set_state_if_current(my_run, status="joining",
+                          message="Google Meet is asking the agent to sign in. "
+                                  "Run the one-time login, then send the agent again.")
+            elif "retrying with an invisible" in low:
+                set_state_if_current(my_run, status="joining",
+                          message="The first join attempt did not reach the lobby. "
+                                  "Retrying automatically\u2026")
+            elif "join button clicked" in low:
+                set_state_if_current(my_run, status="joining",
+                          message="Join requested. Confirming the agent reached "
+                                  "the lobby\u2026")
+            elif "opening meeting" in low:
+                set_state_if_current(my_run, status="joining",
+                          message="Opening the meeting link\u2026")
+            elif "agent is in the meeting and listening" in low:
                 set_state_if_current(my_run, status="live",
                           message="Agent is in the meeting and listening. "
                                   "Captions are being saved as transcript.")
-            elif "waiting to be admitted" in low:
-                set_state_if_current(my_run, status="joining",
-                          message="Agent is waiting to be admitted. Please "
-                                  "admit \u201cMeetMinutes Agent\u201d in Google Meet.")
             elif "could not confirm captions" in low:
                 set_state_if_current(my_run, message="Agent is in the meeting, but captions "
                                   "could not be confirmed. Click CC in the "
