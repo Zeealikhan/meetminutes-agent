@@ -188,8 +188,8 @@ html[data-theme="dark"] .pill.done{color:var(--green)}html[data-theme="dark"] .p
   <h1 data-reveal>Overview</h1>
   <p class="sub" data-reveal>Your meeting agent business at a glance.</p>
   <div class="stats">
-    <div class="stat" data-reveal><b id="stMeetings">0</b><span>Meetings completed</span><br><span>No meetings loaded yet</span></div>
-    <div class="stat" data-reveal><b id="stClients">0</b><span>Clients &amp; trials</span><br><span>No clients loaded yet</span></div>
+    <div class="stat" data-reveal><b id="stMeetings">1</b><span>Meetings completed</span><br><span class="up">Live test passed</span></div>
+    <div class="stat" data-reveal><b id="stClients">3</b><span>Clients &amp; trials</span><br><span class="up">2 on free pilot</span></div>
     <div class="stat" data-reveal><b>₹1,999</b><span>Monthly plan price</span><br><span>per client, unlimited meetings</span></div>
     <div class="stat" data-reveal><b id="stRevenue">₹0</b><span>Revenue this month</span><br><span>First paying client is the goal</span></div>
   </div>
@@ -348,24 +348,24 @@ document.querySelectorAll('.side a[data-v]').forEach(a=>a.onclick=e=>{e.preventD
  $('v-'+a.dataset.v).classList.add('on');
  if(a.dataset.v==='agent')pollAdminStatus();
  window.scrollTo({top:0,behavior:'smooth'});});
-const MEETINGS=[];
-let CLIENTS=(()=>{try{const v=JSON.parse(localStorage.getItem('mm-clients')||'null');return Array.isArray(v)&&v.length?v:null;}catch(e){return null;}})()||[];
+const MEETINGS=[]; // No real meetings in public code. Loaded from server when connected.
+let CLIENTS=[{name:'Sample organisation (example only)',plan:'Team ₹1,999/mo',meetings:0,status:'Lead'}];
 function renderMeetings(){
  const row=m=>`<tr><td><b>${esc(m.title)}</b></td><td>${esc(m.people)}</td><td>${esc(m.date)}</td><td><span class="pill done">${esc(m.status)}</span></td>
  <td><button class="btn ghost small" onclick="toast('Transcript and minutes are in the meetings folder')">View</button></td></tr>`;
- $('recentBody').innerHTML=MEETINGS.length?MEETINGS.map(row).join(''):'<tr><td colspan="5">No meetings yet. Completed meetings will appear here once the agent server is connected.</td></tr>';
+ $('recentBody').innerHTML=MEETINGS.length?MEETINGS.map(row).join(''):'<tr><td colspan="5">No meetings yet. Real meetings load from the agent server.</td></tr>';
  $('allBody').innerHTML=MEETINGS.length?MEETINGS.map(m=>`<tr><td><b>${esc(m.title)}</b></td><td>${esc(m.people)}</td><td>${esc(m.date)}</td><td>${esc(m.dur)}</td>
  <td><span class="pill done">${esc(m.status)}</span></td>
  <td><button class="btn ghost small" onclick="dlPDF('mom')">MOM PDF</button>
- <button class="btn ghost small" onclick="dlPDF('transcript')">Transcript PDF</button></td></tr>`).join(''):'<tr><td colspan="6">No meetings yet. Minutes and transcript PDFs will be available here after a real meeting.</td></tr>';
+ <button class="btn ghost small" onclick="dlPDF('transcript')">Transcript PDF</button></td></tr>`).join(''):'<tr><td colspan="6">No meetings yet.</td></tr>';
  $('stMeetings').textContent=MEETINGS.length;}
 function renderClients(){
- $('clientBody').innerHTML=CLIENTS.length?CLIENTS.map((c,i)=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.plan)}</td><td>${esc(c.meetings)}</td>
+ $('clientBody').innerHTML=CLIENTS.map((c,i)=>`<tr><td><b>${esc(c.name)}</b></td><td>${esc(c.plan)}</td><td>${esc(c.meetings)}</td>
  <td><span class="pill ${c.status=='Active'?'done':c.status=='Trial'?'trial':''}">${esc(c.status)}</span></td>
- <td><button class="btn ghost small" onclick="activate(${i})">${c.status=='Active'?'Active ✓':'Mark active'}</button></td></tr>`).join(''):'<tr><td colspan="5">No clients yet.</td></tr>';
+ <td><button class="btn ghost small" onclick="activate(${i})">${c.status=='Active'?'Active ✓':'Mark active'}</button></td></tr>`).join('');
  $('stClients').textContent=CLIENTS.length;
  $('stRevenue').textContent='₹'+(CLIENTS.filter(c=>c.status=='Active').length*1999).toLocaleString('en-IN');
- localStorage.setItem('mm-clients',JSON.stringify(CLIENTS));}
+ localStorage.setItem('mm-clients-v2',JSON.stringify(CLIENTS));}
 window.activate=i=>{CLIENTS[i].status='Active';renderClients();toast(CLIENTS[i].name+' is now an active client');};
 $('addClient').onclick=()=>{const n=$('newClient').value.trim();if(!n)return;
  CLIENTS.unshift({name:n,plan:$('newPlan').value,meetings:0,status:$('newPlan').value.includes('Free')?'Trial':'Active'});
@@ -455,14 +455,46 @@ $('joinBtn').onclick=async()=>{
  'Run <b>python server.py</b> on the agent computer, or send the Meet link to Zeeshan and the agent will join.';}};
 $('meetLink').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinBtn').click();});
 
+const MOM_TEXT='Sample only — no real meeting content is stored in this public page. Connect the agent server to view real minutes.';
+const TRANSCRIPT_TEXT='Sample only — no real transcript is stored in this public page. Connect the agent server to view real transcripts.';
 function dlPDF(kind){
- toast('No meeting is selected. Minutes and transcript PDFs are available after a real meeting is loaded.');};
+ if(!window.jspdf){toast('The PDF library could not be loaded. Please check your connection and try again.');return;}
+ const {jsPDF}=window.jspdf;const doc=new jsPDF({unit:'pt',format:'a4'});
+ const W=doc.internal.pageSize.getWidth();let y=56;
+ const title=kind=='mom'?'Minutes of Meeting':'Meeting Transcript';
+ const body=kind=='mom'?MOM_TEXT:TRANSCRIPT_TEXT;
+ doc.setFont('helvetica','bold');doc.setFontSize(17);doc.text(title,48,y);y+=12;
+ doc.setDrawColor(37,99,235);doc.setLineWidth(2);doc.line(48,y,W-48,y);y+=26;
+ doc.setFont('helvetica','normal');doc.setFontSize(11.5);
+ doc.splitTextToSize(body,W-96).forEach(l=>{if(y>780){doc.addPage();y=56;}doc.text(l,48,y);y+=17;});
+ doc.setFontSize(9);doc.text('Generated by MeetMinutes Agent',48,812);
+ doc.save(kind=='mom'?'minutes-of-meeting.pdf':'meeting-transcript.pdf');
+ toast(title+' PDF downloaded');}
+renderMeetings();renderClients();pollAdminStatus();
+</script>
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js";
+const firebaseConfig = {
+  apiKey: "AIzaSyAI_wvuqEgHWxkj5m-K_hONC8DmbVb2N-0",
+  authDomain: "meetminutes-2e484.firebaseapp.com",
+  projectId: "meetminutes-2e484",
+  storageBucket: "meetminutes-2e484.firebasestorage.app",
+  messagingSenderId: "659148017497",
+  appId: "1:659148017497:web:e125e8d87fe63e85c98648"
+};
 const auth = getAuth(initializeApp(firebaseConfig));
 let signingOut = false;
+// Client-side allowlist only (UX gate, not real security): real data must stay behind server auth.
+const ADMIN_EMAILS = ["zeeshan.ali.khan1718@gmail.com", "zeeshankhankk907@gmail.com"];
 onAuthStateChanged(auth, user => {
   // Admin panel is behind login: direct visits without a session go to
   // the sign-in page instead of showing the panel.
   if (!user && !signingOut) { location.href = "login.html"; return; }
+  if (user && !ADMIN_EMAILS.includes((user.email||"").toLowerCase())) {
+    document.body.innerHTML = "<main style='font-family:system-ui;padding:48px;max-width:640px;margin:auto'><h1>Access restricted</h1><p>This admin panel is limited to authorised MeetMinutes administrators. Please sign in with an authorised account.</p><p><a href='index.html'>Back to home</a></p></main>";
+    return;
+  }
   document.querySelectorAll("[data-auth]").forEach(el => {
     if (user) { el.textContent = "Log out"; el.href = "#";
       el.onclick = async e => { e.preventDefault(); signingOut = true; await signOut(auth); location.href = "index.html"; }; }

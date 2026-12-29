@@ -298,16 +298,16 @@ html[data-theme="dark"] .final .btn:not(.ghost){background:#fff;border-color:#ff
       Free 7-day pilot · No card required · Participants always see the agent in the meeting
     </p>
   </div>
-  <div class="mock hero-anim" role="img" aria-label="Example meeting transcript and minutes">
-    <div class="bar"><i></i><i></i><i></i><b>Weekly Operations Review</b><span class="live">● LIVE</span></div>
+  <div class="mock hero-anim" role="img" aria-label="Sample example meeting transcript and minutes, fictional">
+    <div class="bar"><i></i><i></i><i></i><b>Sample: Weekly Operations Review</b><span class="live">● LIVE</span></div>
     <div class="body">
-      <div class="tline"><div class="av" style="background:#2563eb">Z</div><div><b>Zeeshan Khan</b><time>00:12</time><p>Sunday footfall is very high and we are short on staff.</p></div></div>
-      <div class="tline"><div class="av" style="background:#059669">R</div><div><b>Rahul</b><time>00:31</time><p>Let us keep two extra staff on Sundays. I will prepare the roster by Friday.</p></div></div>
-      <div class="tline"><div class="av" style="background:#db2777">P</div><div><b>Priya</b><time>01:04</time><p>I will call the supplier tomorrow and negotiate the milk rate.</p></div></div>
+      <div class="tline"><div class="av" style="background:#2563eb">A</div><div><b>Sample Speaker A</b><time>00:12</time><p>Sunday footfall is very high and we are short on staff.</p></div></div>
+      <div class="tline"><div class="av" style="background:#059669">B</div><div><b>Sample Speaker B</b><time>00:31</time><p>Let us keep two extra staff on Sundays. I will prepare the roster by Friday.</p></div></div>
+      <div class="tline"><div class="av" style="background:#db2777">C</div><div><b>Sample Speaker C</b><time>01:04</time><p>I will call the supplier tomorrow and negotiate the milk rate.</p></div></div>
       <div class="mombox"><p class="mombox-title">Minutes of Meeting — generated</p><ul>
         <li><strong>Decision:</strong> Two extra staff every Sunday.</li>
-        <li><strong>Rahul:</strong> Prepare staff roster by Friday.</li>
-        <li><strong>Priya:</strong> Negotiate milk rate with supplier tomorrow.</li>
+        <li><strong>Sample Speaker B:</strong> Prepare staff roster by Friday.</li>
+        <li><strong>Sample Speaker C:</strong> Negotiate milk rate with supplier tomorrow.</li>
         <li><strong>Next meeting:</strong> 2 January, 6:00 PM.</li>
       </ul></div>
     </div>
@@ -551,17 +551,17 @@ html[data-theme="dark"] .final .btn:not(.ghost){background:#fff;border-color:#ff
 <script>
 const $=id=>document.getElementById(id);
 const DEMO=[
-["Zeeshan Khan","Good morning everyone. Sunday footfall is very high and we are short on staff."],
-["Rahul","Sir, let us keep two extra staff on Sundays. I will prepare the roster."],
-["Zeeshan Khan","Agreed, that is final. Rahul, please send the roster by Friday."],
-["Priya","Should we increase the cold coffee price? Milk has become expensive."],
-["Zeeshan Khan","No, the cold coffee price will remain 149 rupees. We will lose customers otherwise."],
-["Priya","Understood, sir. I will call the supplier tomorrow and negotiate the milk rate."],
-["Rahul","We also need a new menu list, the old one has wrong prices."],
-["Zeeshan Khan","Rahul, prepare the new menu list by Friday as well. Priya, please send the offer message to customers by tomorrow evening."],
-["Priya","Yes sir, it will be done."],
-["Zeeshan Khan","Our next meeting is on 2 January at 6 PM. Please come with your tasks completed."]];
-const COLORS={'Zeeshan Khan':'#2563eb',Rahul:'#059669',Priya:'#db2777'};
+["Sample Speaker A","Good morning everyone. Sunday footfall is very high and we are short on staff."],
+["Sample Speaker B","Sir, let us keep two extra staff on Sundays. I will prepare the roster."],
+["Sample Speaker A","Agreed, that is final. Sample Speaker B, please send the roster by Friday."],
+["Sample Speaker C","Should we increase the cold coffee price? Milk has become expensive."],
+["Sample Speaker A","No, the cold coffee price will remain 149 rupees. We will lose customers otherwise."],
+["Sample Speaker C","Understood, sir. I will call the supplier tomorrow and negotiate the milk rate."],
+["Sample Speaker B","We also need a new menu list, the old one has wrong prices."],
+["Sample Speaker A","Sample Speaker B, prepare the new menu list by Friday as well. Sample Speaker C, please send the offer message to customers by tomorrow evening."],
+["Sample Speaker C","Yes sir, it will be done."],
+["Sample Speaker A","Our next meeting is on 2 January at 6 PM. Please come with your tasks completed."]];
+const COLORS={'Sample Speaker A':'#2563eb','Sample Speaker B':'#059669','Sample Speaker C':'#db2777'};
 let lines=[],timer=null,lastMOM='';
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderLine(who,text,when){
@@ -588,7 +588,7 @@ function makeMOM(){
  const questions=lines.filter(l=>l.text.includes('?'));
  const next=pick(['next meeting']);
  const li=(a,f)=>a.length?'<ul>'+a.map(x=>'<li>'+f(x)+'</li>').join('')+'</ul>':'<p style="color:var(--mut)">—</p>';
- $('mom').innerHTML=`<p style="color:var(--mut);margin:0"><b style="color:var(--ink)">Weekly Operations Review</b> · ${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})} · ${esc(people.join(', '))}</p>
+ $('mom').innerHTML=`<p style="color:var(--mut);margin:0"><b style="color:var(--ink)">Sample: Weekly Operations Review</b> · ${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})} · ${esc(people.join(', '))}</p>
  <h4>Decisions</h4>${li(decisions,l=>esc(l.text))}
  <h4>Action items</h4>${li(actions,l=>'<b>'+esc(l.who)+':</b> '+esc(l.text))}
  <h4>Open questions</h4>${li(questions,l=>esc(l.text))}
