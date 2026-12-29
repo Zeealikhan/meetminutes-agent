@@ -162,6 +162,15 @@ html[data-theme="dark"] .counters{background:var(--surface);border:1px solid var
 .pdf-msg.show{display:block}
 .pdf-msg.ok{color:var(--green);font-weight:600}
 .pdf-msg.err{color:var(--red);font-weight:600}
+.notify{display:flex;gap:14px;align-items:flex-start;background:linear-gradient(135deg,var(--acc-soft),var(--surface));border:1px solid var(--line);border-radius:16px;padding:16px 18px;margin:0 0 16px;box-shadow:var(--shadow-sm)}
+.notify .dot{width:11px;height:11px;border-radius:50%;background:#94a3b8;flex:none;margin-top:6px}
+.notify.joining .dot{background:#f59e0b;animation:pulse 1.4s infinite}
+.notify.live .dot{background:#16a34a;animation:pulse 1.8s infinite}
+.notify.done .dot{background:#2563eb}.notify.error .dot{background:#dc2626}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(245,158,11,.45)}70%{box-shadow:0 0 0 9px rgba(245,158,11,0)}100%{box-shadow:0 0 0 0 rgba(245,158,11,0)}}
+.notify b{display:block;font-size:15.5px;margin:0 0 3px}
+.notify p{margin:0;color:var(--mut);line-height:1.6;font-size:14.5px}
+@media(prefers-reduced-motion:reduce){.notify .dot{animation:none}}
 .toast{position:fixed;bottom:24px;left:50%;transform:translate(-50%,16px);background:#0f172a;color:#fff;padding:14px 22px;border-radius:13px;font-weight:600;font-size:14.5px;opacity:0;pointer-events:none;z-index:80;box-shadow:var(--shadow-md);max-width:calc(100vw - 32px);text-align:center;transition:opacity .3s,transform .3s}
 .toast.show{opacity:1;transform:translate(-50%,0)}
 html[data-theme="dark"] .toast{background:var(--surface);border:1px solid var(--line);color:var(--ink)}
@@ -298,16 +307,16 @@ html[data-theme="dark"] .final .btn:not(.ghost){background:#fff;border-color:#ff
       Free 7-day pilot · No card required · Participants always see the agent in the meeting
     </p>
   </div>
-  <div class="mock hero-anim" role="img" aria-label="Example meeting transcript and minutes">
-    <div class="bar"><i></i><i></i><i></i><b>Weekly Operations Review</b><span class="live">● LIVE</span></div>
+  <div class="mock hero-anim" role="img" aria-label="Sample example meeting transcript and minutes, fictional">
+    <div class="bar"><i></i><i></i><i></i><b>Sample: Weekly Operations Review</b><span class="live">● LIVE</span></div>
     <div class="body">
-      <div class="tline"><div class="av" style="background:#2563eb">Z</div><div><b>Zeeshan Khan</b><time>00:12</time><p>Sunday footfall is very high and we are short on staff.</p></div></div>
-      <div class="tline"><div class="av" style="background:#059669">R</div><div><b>Rahul</b><time>00:31</time><p>Let us keep two extra staff on Sundays. I will prepare the roster by Friday.</p></div></div>
-      <div class="tline"><div class="av" style="background:#db2777">P</div><div><b>Priya</b><time>01:04</time><p>I will call the supplier tomorrow and negotiate the milk rate.</p></div></div>
+      <div class="tline"><div class="av" style="background:#2563eb">A</div><div><b>Sample Speaker A</b><time>00:12</time><p>Sunday footfall is very high and we are short on staff.</p></div></div>
+      <div class="tline"><div class="av" style="background:#059669">B</div><div><b>Sample Speaker B</b><time>00:31</time><p>Let us keep two extra staff on Sundays. I will prepare the roster by Friday.</p></div></div>
+      <div class="tline"><div class="av" style="background:#db2777">C</div><div><b>Sample Speaker C</b><time>01:04</time><p>I will call the supplier tomorrow and negotiate the milk rate.</p></div></div>
       <div class="mombox"><p class="mombox-title">Minutes of Meeting — generated</p><ul>
         <li><strong>Decision:</strong> Two extra staff every Sunday.</li>
-        <li><strong>Rahul:</strong> Prepare staff roster by Friday.</li>
-        <li><strong>Priya:</strong> Negotiate milk rate with supplier tomorrow.</li>
+        <li><strong>Sample Speaker B:</strong> Prepare staff roster by Friday.</li>
+        <li><strong>Sample Speaker C:</strong> Negotiate milk rate with supplier tomorrow.</li>
         <li><strong>Next meeting:</strong> 2 January, 6:00 PM.</li>
       </ul></div>
     </div>
@@ -328,6 +337,7 @@ html[data-theme="dark"] .final .btn:not(.ghost){background:#fff;border-color:#ff
   <div class="app">
     <section class="panel" data-reveal>
       <div class="phead"><h3>Live transcript</h3><span class="pill" id="statusPill">Waiting to join</span></div>
+      <div class="notify" id="agentNotify" role="status" aria-live="polite"><span class="dot"></span><div><b id="notifyTitle">Ready when you are</b><p id="notifyBody">Paste a Google Meet link above and send the agent. We will tell you exactly when it reaches the lobby and when it is admitted.</p></div></div>
       <div id="transcript"><div class="empty">Paste a Meet link above and send the agent,<br>or press <strong>Run demo meeting</strong> to see it work.</div></div>
       <div class="row">
         <button class="btn green" id="demoBtn" type="button">▶ Run demo meeting</button>
@@ -349,8 +359,8 @@ html[data-theme="dark"] .final .btn:not(.ghost){background:#fff;border-color:#ff
   </div>
 
   <section class="panel pdf-card" id="pdfCard" hidden aria-live="polite">
-    <div class="phead"><h3>Get the PDFs by email</h3><span class="pill" id="pdfPill">No meeting running</span></div>
-    <p class="sub" id="pdfSub">No meeting is running right now. Start a meeting or run the demo first — then you can choose which PDFs to receive by email when it ends.</p>
+    <div class="phead"><h3>Get the PDFs by email</h3><span class="pill done" id="pdfPill">Meeting started</span></div>
+    <p class="sub">The agent has joined your meeting. Enter your email and choose what you want — the selected PDFs will be emailed to you automatically when the meeting ends. You can change your choices any time before the meeting ends.</p>
     <form class="pdf-form" id="pdfForm" novalidate>
       <div>
         <label class="flabel" for="pdfEmail">Email address</label>
@@ -551,17 +561,17 @@ html[data-theme="dark"] .final .btn:not(.ghost){background:#fff;border-color:#ff
 <script>
 const $=id=>document.getElementById(id);
 const DEMO=[
-["Zeeshan Khan","Good morning everyone. Sunday footfall is very high and we are short on staff."],
-["Rahul","Sir, let us keep two extra staff on Sundays. I will prepare the roster."],
-["Zeeshan Khan","Agreed, that is final. Rahul, please send the roster by Friday."],
-["Priya","Should we increase the cold coffee price? Milk has become expensive."],
-["Zeeshan Khan","No, the cold coffee price will remain 149 rupees. We will lose customers otherwise."],
-["Priya","Understood, sir. I will call the supplier tomorrow and negotiate the milk rate."],
-["Rahul","We also need a new menu list, the old one has wrong prices."],
-["Zeeshan Khan","Rahul, prepare the new menu list by Friday as well. Priya, please send the offer message to customers by tomorrow evening."],
-["Priya","Yes sir, it will be done."],
-["Zeeshan Khan","Our next meeting is on 2 January at 6 PM. Please come with your tasks completed."]];
-const COLORS={'Zeeshan Khan':'#2563eb',Rahul:'#059669',Priya:'#db2777'};
+["Sample Speaker A","Good morning everyone. Sunday footfall is very high and we are short on staff."],
+["Sample Speaker B","Sir, let us keep two extra staff on Sundays. I will prepare the roster."],
+["Sample Speaker A","Agreed, that is final. Sample Speaker B, please send the roster by Friday."],
+["Sample Speaker C","Should we increase the cold coffee price? Milk has become expensive."],
+["Sample Speaker A","No, the cold coffee price will remain 149 rupees. We will lose customers otherwise."],
+["Sample Speaker C","Understood, sir. I will call the supplier tomorrow and negotiate the milk rate."],
+["Sample Speaker B","We also need a new menu list, the old one has wrong prices."],
+["Sample Speaker A","Sample Speaker B, prepare the new menu list by Friday as well. Sample Speaker C, please send the offer message to customers by tomorrow evening."],
+["Sample Speaker C","Yes sir, it will be done."],
+["Sample Speaker A","Our next meeting is on 2 January at 6 PM. Please come with your tasks completed."]];
+const COLORS={'Sample Speaker A':'#2563eb','Sample Speaker B':'#059669','Sample Speaker C':'#db2777'};
 let lines=[],timer=null,lastMOM='';
 function esc(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function renderLine(who,text,when){
@@ -571,6 +581,16 @@ function renderLine(who,text,when){
  const t=$('transcript');if(t.querySelector('.empty'))t.innerHTML='';
  t.appendChild(d);t.scrollTop=t.scrollHeight;}
 function setStatus(txt,cls){const p=$('statusPill');p.textContent=txt;p.className='pill '+(cls||'');}
+let lastNotifyMsg='';
+function notifyAgent(status,message){
+ const titles={idle:'Ready when you are',joining:'Agent is joining',live:'Agent is in the meeting',done:'Meeting complete',error:'The agent needs attention'};
+ const short={idle:'Waiting to join',joining:'Joining…',live:'● Live — listening',done:'Minutes ready',error:'Needs attention'};
+ setStatus(short[status]||'Waiting to join',status=='live'||status=='joining'?'livep':(status=='done'?'done':''));
+ const box=$('agentNotify');box.className='notify '+(status||'');
+ $('notifyTitle').textContent=titles[status]||'Agent status';
+ $('notifyBody').textContent=message||'';
+ if(message&&message!==lastNotifyMsg&&(status=='live'||status=='error'||/lobby|sign in/i.test(message)))toast(message);
+ lastNotifyMsg=message||'';}
 function runDemo(){clearInterval(timer);lines=[];$('transcript').innerHTML='';
  $('momPill').style.display='none';setStatus('● Live — agent is listening','livep');
  pdfMeetingLive=true;pdfSavedLocal=null;pdfCardShown=false;showPdfCard(true);updatePdfButton();
@@ -588,7 +608,7 @@ function makeMOM(){
  const questions=lines.filter(l=>l.text.includes('?'));
  const next=pick(['next meeting']);
  const li=(a,f)=>a.length?'<ul>'+a.map(x=>'<li>'+f(x)+'</li>').join('')+'</ul>':'<p style="color:var(--mut)">—</p>';
- $('mom').innerHTML=`<p style="color:var(--mut);margin:0"><b style="color:var(--ink)">Weekly Operations Review</b> · ${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})} · ${esc(people.join(', '))}</p>
+ $('mom').innerHTML=`<p style="color:var(--mut);margin:0"><b style="color:var(--ink)">Sample: Weekly Operations Review</b> · ${new Date().toLocaleDateString('en-IN',{day:'numeric',month:'long',year:'numeric'})} · ${esc(people.join(', '))}</p>
  <h4>Decisions</h4>${li(decisions,l=>esc(l.text))}
  <h4>Action items</h4>${li(actions,l=>'<b>'+esc(l.who)+':</b> '+esc(l.text))}
  <h4>Open questions</h4>${li(questions,l=>esc(l.text))}
@@ -600,14 +620,14 @@ function makeMOM(){
  +'\n\nNext meeting:\n'+next.map(l=>'- '+l.text).join('\n');}
 function endMeeting(){clearInterval(timer);setStatus(lines.length?'Meeting ended — minutes ready':'Meeting ended — no transcript was captured',lines.length?'done':'');
  $('endBtn').disabled=true;$('demoBtn').disabled=false;if(lines.length)makeMOM();
- const wasLive=pdfMeetingLive;pdfMeetingLive=false;updatePdfButton();paintPdfCard();
+ const wasLive=pdfMeetingLive;pdfMeetingLive=false;updatePdfButton();
  if(wasLive&&pdfSavedLocal)sendSavedDemoPdfs();}
 $('demoBtn').onclick=runDemo;
 $('heroDemoBtn').onclick=()=>{document.getElementById('demo').scrollIntoView({behavior:'smooth'});runDemo();};
 $('endBtn').onclick=async()=>{if(realLive){try{await fetch('/api/stop',{method:'POST',headers:{'Content-Type':'application/json'},body:'{}'});}catch(e){}}endMeeting();};
 let pollTimer=null,realLive=false;
 async function pollStatus(){try{const r=await fetch('/api/status');const st=await r.json();
- setStatus(st.message,st.status=='live'||st.status=='joining'?'livep':(st.status=='done'?'done':''));
+ notifyAgent(st.status,st.message);
  if(st.transcript){lines=st.transcript.split('\n').filter(Boolean).map(l=>{const m=l.match(/^([^:]{1,40}):\s*(.*)$/);return m?{who:m[1],text:m[2]}:{who:'Speaker',text:l};});
   $('transcript').innerHTML='';lines.forEach(l=>renderLine(l.who,l.text,''));}
  if(st.mom){$('mom').innerHTML='<pre>'+esc(st.mom)+'</pre>';
@@ -617,7 +637,7 @@ async function pollStatus(){try{const r=await fetch('/api/status');const st=awai
  if(realLive)$('endBtn').disabled=false;
  if(st.status=='joining'||st.status=='live'){
   if(lastStatus!='joining'&&lastStatus!='live'){pdfCardShown=false;pdfSavedLocal=null;}
-  pdfMeetingLive=true;$('pdfPill').textContent=st.status=='live'?'Agent is in the meeting':'Agent is joining';
+  pdfMeetingLive=true;$('pdfPill').textContent=st.status=='live'?'Agent is in the meeting':'Agent is joining — PDFs at the end';
   showPdfCard(true);updatePdfButton();
   if(st.pdf_request&&st.pdf_request.status=='waiting'&&!pdfSavedLocal){
    pdfSavedLocal=st.pdf_request;$('pdfEmail').value=st.pdf_request.email||'';
@@ -689,20 +709,12 @@ function toast(msg){const el=$('toast');el.textContent=msg;el.classList.add('sho
  clearTimeout(toast._t);toast._t=setTimeout(()=>el.classList.remove('show'),4200);}
 function pdfMsg(msg,kind){const el=$('pdfMsg');el.textContent=msg||'';
  el.className='pdf-msg'+(msg?' show '+(kind||''):'');}
-function paintPdfCard(){
- const pill=$('pdfPill'),sub=$('pdfSub');
- if(pdfMeetingLive){pill.textContent='Meeting in progress';pill.className='pill done';
-  sub.textContent='Enter your email and choose what you want — the selected PDFs will be emailed to you automatically when the meeting ends. You can change your choices any time before the meeting ends.';}
- else if(lines.length){pill.textContent='Meeting ended';pill.className='pill done';
-  sub.textContent='Your meeting has ended. Enter your email and choose which PDFs to receive.';}
- else{pill.textContent='No meeting running';pill.className='pill';
-  sub.textContent='No meeting is running right now. Start a meeting or run the demo first — then you can choose which PDFs to receive by email when it ends.';}}
-function showPdfCard(notify){paintPdfCard();
+function showPdfCard(notify){
  const card=$('pdfCard');const wasHidden=card.hidden;card.hidden=false;
  if(wasHidden&&window.gsap&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
   gsap.from(card,{y:28,opacity:0,scale:.985,duration:.7,ease:'power3.out',clearProps:'transform,opacity'});}
  if(notify&&!pdfCardShown){
-  if(pdfMeetingLive)toast('Meeting started — choose your PDFs below and we will email them when it ends.');}
+  toast('Meeting started — choose your PDFs below and we will email them when it ends.');}
  pdfCardShown=true;}
 function updatePdfButton(){
  $('pdfSendBtn').textContent=pdfMeetingLive
@@ -724,8 +736,8 @@ $('pdfForm').addEventListener('submit',async e=>{
   if(pdfMeetingLive){
    const r=await fetch('/api/pdf-request',{method:'POST',
     headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
-   const d=await r.json().catch(()=>null);
-   if(!d||!d.ok){pdfMsg((d&&d.message)||'Email delivery is not configured on this page yet. You can download the PDFs from this page.','err');return;}
+   const d=await r.json();
+   if(!d.ok){pdfMsg(d.message||'Could not save your choices.','err');return;}
    pdfSavedLocal=payload;pdfMsg(d.message,'ok');toast('Saved — PDFs will be emailed when the meeting ends.');
   }else{
    if(!lastMOM&&lines.length)makeMOM();
@@ -733,15 +745,15 @@ $('pdfForm').addEventListener('submit',async e=>{
     headers:{'Content-Type':'application/json'},
     body:JSON.stringify({...payload,momText:lastMOM||'',
      transcriptText:lines.map(l=>l.who+': '+l.text).join('\n')})});
-   const d=await r.json().catch(()=>null);
-   if(!d||!d.ok)throw new Error((d&&d.message)||'Email delivery is not configured on this page yet. You can download the PDFs from this page.');
+   const d=await r.json();
+   if(!d.ok)throw new Error(d.message||'Email could not be sent.');
    pdfMsg(d.message,'ok');toast('PDFs emailed to '+email);
   }
  }catch(err){
   if(pdfMeetingLive){ /* demo meeting: keep choices locally, send at demo end */
    pdfSavedLocal=payload;
    pdfMsg('Saved. Your selected PDFs will be emailed to '+email+' when the meeting ends. You can change your choices before it ends.','ok');
-  }else pdfMsg('Email delivery is not configured on this page yet. You can download the PDFs from this page.','err');
+  }else pdfMsg(err.message||'Email could not be sent.','err');
  }finally{btn.disabled=false;updatePdfButton();}
 });
 async function sendSavedDemoPdfs(){
@@ -752,9 +764,9 @@ async function sendSavedDemoPdfs(){
    headers:{'Content-Type':'application/json'},
    body:JSON.stringify({...pdfSavedLocal,momText:lastMOM||'',
     transcriptText:lines.map(l=>l.who+': '+l.text).join('\n')})});
-  const d=await r.json().catch(()=>null);
-  pdfMsg((d&&d.message)||'Meeting ended, but the PDFs could not be emailed. You can download them from this page.',(d&&d.ok)?'ok':'err');
-  if(d&&d.ok)toast('Meeting ended — PDFs emailed to '+pdfSavedLocal.email);
+  const d=await r.json();
+  pdfMsg(d.message||'',d.ok?'ok':'err');
+  if(d.ok)toast('Meeting ended — PDFs emailed to '+pdfSavedLocal.email);
  }catch(e){pdfMsg('Meeting ended, but the PDFs could not be emailed. '
    +'You can download them from this page.','err');}
 }
